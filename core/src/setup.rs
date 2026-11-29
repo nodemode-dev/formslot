@@ -651,8 +651,23 @@ fn known_data_entry(name: &str, is_dir: bool) -> bool {
     }
     matches!(
         name,
-        "corpus.sqlite" | "corpus.sqlite-wal" | "corpus.sqlite-shm" | "corpus.sqlite-journal" | "service.json" | "service.lock" | "declines.json" | "formslot.log"
+        "corpus.sqlite"
+            | "corpus.sqlite-wal"
+            | "corpus.sqlite-shm"
+            | "corpus.sqlite-journal"
+            | "service.json"
+            | "service.json.tmp"
+            | "service.lock"
+            | "declines.json"
+            | "formslot.log"
+            | "formslot.1.log"
+            | "keys.json"
+            | "keys.tmp"
+            | "agent_files.json"
     ) || name == PLACED_MARKER
+        || name == format!("{}.key", crate::keys::ANTHROPIC)
+        || name == format!("{}.tmp", crate::keys::ANTHROPIC)
+        || name.starts_with("agent_files.json.formslot-")
         || name.starts_with("formslot.log.")
         || (name.starts_with("user-path-backup-") && name.ends_with(".txt"))
 }

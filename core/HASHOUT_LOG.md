@@ -1423,3 +1423,11 @@ The guide told every Mac user to right-click and choose Open, which is advice fo
 - logged: v0.18.4 · 2026-11-29
 
 Some key shapes the secret scan in `hygiene.rs` flags had no redaction shape: AWS keys starting `ASIA`, fal keys (a UUID, a colon and 32 hex characters), and a value after a name such as `aws_secret_access_key`, which the name-and-value shape missed because `_access_key` followed `secret`. The AWS shape takes both prefixes, a fal shape is added, and the name part of the name-and-value shape accepts `secret`, `secret_key`, `secret_access` and `secret_access_key` with `_` or `-`. The two capture-group shapes stay last, which `text` relies on.
+
+### core/src/setup.rs · known_data_entry covers every file formslot writes
+
+- refers-to: core/src/setup.rs :: known_data_entry, remove_data_dir
+- kind: rationale
+- logged: v0.18.4 · 2026-11-29
+
+Deleting the data folder skipped files formslot itself writes there and then said formslot did not create them: `keys.json`, the key file `anthropic.key` that `formslot key set` writes where there is no system password store, `agent_files.json`, and the rotated log `formslot.1.log` (the list expected a `formslot.log.` prefix). The list now holds those, the temporary files their writers leave if stopped part way (`keys.tmp`, `anthropic.tmp`, `service.json.tmp`, `agent_files.json.formslot-*`), and keeps the old `formslot.log.` prefix. The `bin` folder stays off the list: the person puts programs there. Removing the key from the system password store at uninstall is not done here; that is a separate choice for the owner.
