@@ -248,3 +248,11 @@ The fingerprint covered only memory-source files, but `gather` resolves HASHOUT 
 
 Claude Code reads `.claude/CLAUDE.md` as a project memory file next to the root one, so it now carries owner authority like the root `CLAUDE.md`. Owner decision kept: a nested package `CLAUDE.md` or `AGENTS.md` (for example `packages/api/CLAUDE.md`) stays a derived `how-to`, never P0 and never a PreToolUse trigger. Consequence for monorepos: rules written in package-level files lose owner authority and must be copied into the root file or `.claude/CLAUDE.md` to count as owner rules.
 
+### core/src/memory/ingest.rs · load_texts (flagged files on a first index)
+
+- refers-to: core/src/memory/ingest.rs :: load_texts
+- kind: rationale
+- logged: v0.18.4 · 2026-11-29
+
+`after_index` runs before the index run rebuilds `scan_finding`, so on a first index the `scan_finding` filter saw an empty table and a flagged file's text could reach ingest. `load_texts` now also skips any file whose blob has a `blob_finding` row, which is written while the blob is stored and so is always current.
+
