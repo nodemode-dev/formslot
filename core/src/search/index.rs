@@ -192,9 +192,10 @@ pub fn sync(conn: &Connection, corpus_id: i64, format: &str, repo: &Repo) -> cra
     let mut stats = SyncStats::default();
     stats.removed = conn
         .execute(
-            "DELETE FROM search_unit WHERE corpus_id = ?1 AND NOT EXISTS \
-             (SELECT 1 FROM file f WHERE f.corpus_id = search_unit.corpus_id AND f.path = search_unit.path AND f.oid = search_unit.oid)",
-            params![corpus_id],
+            "DELETE FROM search_unit WHERE corpus_id = ?1 AND (NOT EXISTS \
+             (SELECT 1 FROM file f WHERE f.corpus_id = search_unit.corpus_id AND f.path = search_unit.path AND f.oid = search_unit.oid) \
+             OR EXISTS (SELECT 1 FROM blob_finding bf WHERE bf.object_format = ?2 AND bf.oid = search_unit.oid))",
+            params![corpus_id, format],
         )
         .map_err(sql)? as u64;
     let pending: Vec<(String, String)> = {
@@ -202,6 +203,7 @@ pub fn sync(conn: &Connection, corpus_id: i64, format: &str, repo: &Repo) -> cra
             .prepare(
                 "SELECT f.path, f.oid FROM file f WHERE f.corpus_id = ?1 \
                  AND EXISTS (SELECT 1 FROM unit u WHERE u.object_format = ?2 AND u.oid = f.oid) \
+                 AND NOT EXISTS (SELECT 1 FROM blob_finding bf WHERE bf.object_format = ?2 AND bf.oid = f.oid) \
                  AND NOT EXISTS (SELECT 1 FROM search_unit s WHERE s.corpus_id = f.corpus_id AND s.path = f.path AND s.oid = f.oid) \
                  ORDER BY f.path",
             )
@@ -217,7 +219,7 @@ pub fn sync(conn: &Connection, corpus_id: i64, format: &str, repo: &Repo) -> cra
                 "SELECT f.path, f.oid, f.size FROM file f JOIN blob b ON b.object_format = ?2 AND b.oid = f.oid \
                  WHERE f.corpus_id = ?1 AND b.is_binary = 0 \
                  AND f.role IN ('source', 'doc', 'data') \
-                 AND NOT EXISTS (SELECT 1 FROM scan_finding sf WHERE sf.corpus_id = f.corpus_id AND sf.path = f.path) \
+                 AND NOT EXISTS (SELECT 1 FROM blob_finding bf WHERE bf.object_format = ?2 AND bf.oid = f.oid) \
                  AND NOT EXISTS (SELECT 1 FROM unit u WHERE u.object_format = ?2 AND u.oid = f.oid) \
                  AND NOT EXISTS (SELECT 1 FROM search_unit s WHERE s.corpus_id = f.corpus_id AND s.path = f.path AND s.oid = f.oid) \
                  ORDER BY f.path",
