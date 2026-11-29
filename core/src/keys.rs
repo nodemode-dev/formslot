@@ -40,15 +40,17 @@ pub struct Status {
     pub env: bool,
 }
 
+/// Reading where a key is never creates the data folder, so `setup --remove` can ask after the folder is gone.
 pub fn index_path() -> PathBuf {
-    config::data_dir().join("keys.json")
+    config::data_dir_path().join("keys.json")
 }
 
 pub fn file_path(name: &str) -> PathBuf {
-    config::data_dir().join(format!("{name}.key"))
+    config::data_dir_path().join(format!("{name}.key"))
 }
 
 fn write_private(path: &PathBuf, text: &str) -> Result<()> {
+    let _ = config::data_dir();
     let temp = path.with_extension("tmp");
     let _ = fs::remove_file(&temp);
     let mut options = OpenOptions::new();
@@ -204,5 +206,31 @@ pub fn get(name: &str, env: &str) -> Result<String> {
             Ok(v.trim().to_string())
         }
         _ => Err(format!("no key is saved: run `formslot key set`, or set {env}")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The only test in this crate that sets FORMSLOT_DATA_DIR; it never reaches the password store.
+    #[test]
+    fn reading_the_key_place_leaves_a_missing_data_folder_missing() {
+        let dir = std::env::temp_dir().join(format!("formslot-keys-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        // SAFETY: no other test in this crate reads or writes the environment.
+        unsafe { std::env::set_var("FORMSLOT_DATA_DIR", &dir) };
+        let before = status(ANTHROPIC, ANTHROPIC_ENV);
+        let paths = (index_path(), file_path(ANTHROPIC));
+        let created = dir.exists();
+        let written = index_set(ANTHROPIC, Place::File, "sk-test-0000-1234");
+        let after = status(ANTHROPIC, ANTHROPIC_ENV).place;
+        let _ = fs::remove_dir_all(&dir);
+        unsafe { std::env::remove_var("FORMSLOT_DATA_DIR") };
+        assert_eq!(before.place, None);
+        assert_eq!(paths, (dir.join("keys.json"), dir.join("anthropic.key")));
+        assert!(!created, "reading the key place created the data folder");
+        assert!(written.is_ok(), "writing the index creates the folder it needs");
+        assert_eq!(after, Some(Place::File));
     }
 }

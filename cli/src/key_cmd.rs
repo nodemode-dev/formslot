@@ -5,7 +5,7 @@ use formslot_core::keys::{self, ANTHROPIC, ANTHROPIC_ENV, Place};
 use serde_json::json;
 
 const USAGE: &str = "formslot key set      save the Anthropic key that `pack --count remote` uses; the key is read from standard input, never from the command line
-formslot key remove   forget the saved key, in the system password store and in the file
+formslot key remove [anthropic]   forget the saved key, in the system password store and in the file
 formslot key status [--json]   whether a key is saved, where, and its last four characters; never reads the password store";
 
 fn fail(message: String) -> ExitCode {
@@ -111,14 +111,54 @@ fn status(args: &[String]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+#[derive(Debug, PartialEq, Eq)]
+enum Action {
+    Set,
+    Remove,
+    Status,
+}
+
+/// `remove` may name the key, `formslot key remove anthropic`, which is how `setup --remove` spells it.
+fn action(args: &[String]) -> Option<Action> {
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    match words.as_slice() {
+        ["set"] => Some(Action::Set),
+        ["remove"] | ["remove", ANTHROPIC] => Some(Action::Remove),
+        ["status", ..] => Some(Action::Status),
+        _ => None,
+    }
+}
+
 pub fn run(args: &[String]) -> ExitCode {
-    match args.first().map(String::as_str) {
-        Some("set") if args.len() == 1 => set(),
-        Some("remove") if args.len() == 1 => remove(),
-        Some("status") => status(&args[1..]),
-        _ => {
+    match action(args) {
+        Some(Action::Set) => set(),
+        Some(Action::Remove) => remove(),
+        Some(Action::Status) => status(&args[1..]),
+        None => {
             eprintln!("{USAGE}");
             ExitCode::from(2)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn words(list: &[&str]) -> Vec<String> {
+        list.iter().map(|w| w.to_string()).collect()
+    }
+
+    #[test]
+    fn remove_accepts_the_key_name() {
+        assert_eq!(action(&words(&["remove"])), Some(Action::Remove));
+        assert_eq!(action(&words(&["remove", "anthropic"])), Some(Action::Remove));
+    }
+
+    #[test]
+    fn remove_refuses_another_name_or_extra_words() {
+        assert_eq!(action(&words(&["remove", "other"])), None);
+        assert_eq!(action(&words(&["remove", "anthropic", "again"])), None);
+        assert_eq!(action(&words(&["set", "anthropic"])), None);
     }
 }
