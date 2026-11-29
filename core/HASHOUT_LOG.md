@@ -1415,3 +1415,11 @@ The dense tier loads ONNX Runtime at run time from a path the owner sets. A macO
 - logged: v0.18.1 · 2026-11-22
 
 The guide told every Mac user to right-click and choose Open, which is advice for an unsigned file. The release is now a signed and notarized disk image, so the guide leads with opening the image and keeps the right-click line only as what to do if macOS still refuses. What a clean Mac really shows for `Install formslot.command` run from the mounted image has not been seen by anyone; it is a step in TEST_PLAN.md, and this bullet should be rewritten from what the tester sees. The Windows line is unchanged: a newly signed program still meets SmartScreen's reputation warning on its first releases. CLAUDE.md said the family lists come from formcompiler's registry; the code reads formMCP's `family.json` (`core/src/family.rs`, format `formmcp-family`), which formMCP generates from that registry, and the line now says so.
+
+### core/src/redact.rs · SHAPES matches more of what the scan flags
+
+- refers-to: core/src/redact.rs :: SHAPES
+- kind: rationale
+- logged: v0.18.4 · 2026-11-29
+
+Some key shapes the secret scan in `hygiene.rs` flags had no redaction shape: AWS keys starting `ASIA`, fal keys (a UUID, a colon and 32 hex characters), and a value after a name such as `aws_secret_access_key`, which the name-and-value shape missed because `_access_key` followed `secret`. The AWS shape takes both prefixes, a fal shape is added, and the name part of the name-and-value shape accepts `secret`, `secret_key`, `secret_access` and `secret_access_key` with `_` or `-`. The two capture-group shapes stay last, which `text` relies on.

@@ -8,7 +8,7 @@ const SHORTEST_KNOWN: usize = 8;
 
 static KNOWN: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
-const SHAPES: [&str; 13] = [
+const SHAPES: [&str; 14] = [
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----",
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*",
     r"\bfmd_[A-Za-z0-9_\-]{16,}",
@@ -17,11 +17,12 @@ const SHAPES: [&str; 13] = [
     r"\bgh[pousr]_[A-Za-z0-9]{30,}",
     r"\bgithub_pat_[A-Za-z0-9_]{40,}",
     r"\bxox[abposr]-[A-Za-z0-9\-]{10,}",
-    r"\bAKIA[0-9A-Z]{16}\b",
+    r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b",
+    r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:[0-9a-f]{32}\b",
     r"\bAIza[0-9A-Za-z_\-]{35}",
     r"\beyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}",
     r"(://[^\s/:@]+:)()[^\s/]+(@)",
-    r"(?i)((?:^|[^A-Za-z0-9])[A-Za-z0-9_]*(?:bearer|token|api[_-]?key|secret|password|passwd))([\x22']?\s*[:=]\s*[\x22']?|\s+)[A-Za-z0-9._~+/\-]{20,}=*()",
+    r"(?i)((?:^|[^A-Za-z0-9])[A-Za-z0-9_]*(?:bearer|token|api[_-]?key|secret(?:[_-]?access)?(?:[_-]?key)?|password|passwd))([\x22']?\s*[:=]\s*[\x22']?|\s+)[A-Za-z0-9._~+/\-]{20,}=*()",
 ];
 
 fn shapes() -> &'static Vec<Regex> {
