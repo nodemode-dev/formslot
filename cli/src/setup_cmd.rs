@@ -8,9 +8,12 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use formslot_core::git::Repo;
+use formslot_core::keys::{self, Place};
 use formslot_core::setup::{self as engine, Need, Placement};
 use formslot_core::store::Store;
 use formslot_core::{VERSION, config, corpus};
+
+use crate::key_left;
 
 static BUSY: AtomicBool = AtomicBool::new(false);
 static INTERRUPTED: AtomicBool = AtomicBool::new(false);
@@ -908,6 +911,7 @@ struct Remove {
     gone: Vec<String>,
     kept: Vec<String>,
     failed: bool,
+    key: Option<Place>,
 }
 
 fn remove(opts: Options, interactive: bool) -> ExitCode {
@@ -922,7 +926,8 @@ fn remove(opts: Options, interactive: bool) -> ExitCode {
     }
     let mut ui = Ui::new(opts.yes || opts.dry);
     ui.total = 5;
-    let mut r = Remove { ui, opts, bin: own_bin(), done: Vec::new(), gone: Vec::new(), kept: Vec::new(), failed: false };
+    let key = keys::status(keys::ANTHROPIC, keys::ANTHROPIC_ENV).place;
+    let mut r = Remove { ui, opts, bin: own_bin(), done: Vec::new(), gone: Vec::new(), kept: Vec::new(), failed: false, key };
     r.go()
 }
 
@@ -933,11 +938,15 @@ impl Remove {
         if self.opts.dry {
             println!("{}", self.ui.paint("33", "Dry run: nothing will be changed. This only says what would happen."));
         }
+        if let Some(text) = key_left::notice(self.key) {
+            println!("{text}");
+        }
         self.step_projects();
         self.step_service();
         self.step_path();
         self.step_program();
         self.step_data();
+        self.keep_key();
         self.finish();
         if self.failed { ExitCode::FAILURE } else { ExitCode::SUCCESS }
     }
@@ -1227,6 +1236,14 @@ impl Remove {
         }
     }
 
+    /// Removal never deletes the Anthropic key; the summary says where it still is and how to delete it.
+    fn keep_key(&mut self) {
+        let file_left = keys::file_path(keys::ANTHROPIC).is_file();
+        if let Some(line) = key_left::kept(self.key, file_left) {
+            self.kept.push(line);
+        }
+    }
+
     fn finish(&self) {
         println!();
         println!("{}", self.ui.paint("1", "Summary"));
@@ -1246,5 +1263,31 @@ impl Remove {
         block("Kept:", &self.kept);
         println!();
         println!("To set formslot up again, run `formslot setup` from the folder you downloaded it into.");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn removal(key: Option<Place>) -> Remove {
+        let opts = Options { yes: true, dry: true, no_path: false, status: false, remove: true, purge: false, repos: Vec::new() };
+        Remove { ui: Ui::new(true), opts, bin: PathBuf::from("formslot"), done: Vec::new(), gone: Vec::new(), kept: Vec::new(), failed: false, key }
+    }
+
+    #[test]
+    fn removal_lists_a_system_key_as_kept_with_the_command_to_delete_it() {
+        let mut r = removal(Some(Place::System));
+        r.keep_key();
+        assert_eq!(r.kept.len(), 1);
+        assert!(r.kept[0].contains("system password store"));
+        assert!(r.kept[0].contains(key_left::REMOVE_COMMAND));
+    }
+
+    #[test]
+    fn removal_lists_nothing_when_no_key_is_saved() {
+        let mut r = removal(None);
+        r.keep_key();
+        assert!(r.kept.is_empty());
     }
 }

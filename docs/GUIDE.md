@@ -122,6 +122,8 @@ formslot setup --remove    # guided undo, each step asked and skippable
 
 `--remove` disconnects your projects from Claude Code (only formslot's own entries; other settings are untouched and backups are saved as `<file>.formslot-backup`), stops the service, removes the PATH lines setup added, removes the program, and last asks whether to delete formslot's data folder. That last question defaults to No. For scripts, `formslot setup --remove --yes` never deletes your data; add `--purge` to delete it too. Add `--dry-run` to only see what would happen.
 
+Your Anthropic key, if you saved one with `formslot key set`, stays in the system password store: it is yours, so `--remove` never deletes it, even with `--purge`. `--remove` says so at the start and lists it under Kept at the end. To delete it, run `formslot key remove anthropic` before the program is removed, or afterwards from the folder you downloaded formslot into. You can also delete the entry named formslot in your system's password manager.
+
 ## Troubleshooting
 
 **Claude Code does not use formslot ("MCP not approved").** In that project, run `claude` and approve the formslot server when asked. `formslot setup --status` shows whether the project is connected; `formslot install <path> --enable` connects it again and pre-approves the server.
