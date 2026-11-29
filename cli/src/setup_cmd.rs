@@ -1281,7 +1281,22 @@ mod tests {
         r.keep_key();
         assert_eq!(r.kept.len(), 1);
         assert!(r.kept[0].contains("system password store"));
-        assert!(r.kept[0].contains(key_left::REMOVE_COMMAND));
+        assert!(r.kept[0].contains(key_left::FOLDER_COMMAND));
+    }
+
+    #[test]
+    fn the_kept_key_check_does_not_bring_back_a_deleted_data_folder() {
+        let dir = std::env::temp_dir().join(format!("formslot-remove-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        // SAFETY: no other test in this binary reads or writes the environment.
+        unsafe { std::env::set_var("FORMSLOT_DATA_DIR", &dir) };
+        let mut r = removal(Some(Place::File));
+        r.keep_key();
+        let created = dir.exists();
+        let _ = std::fs::remove_dir_all(&dir);
+        unsafe { std::env::remove_var("FORMSLOT_DATA_DIR") };
+        assert!(!created, "the kept key check created the data folder");
+        assert!(r.kept.is_empty(), "a key file that went with the data folder is not listed as kept");
     }
 
     #[test]

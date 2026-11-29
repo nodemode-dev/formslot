@@ -1431,3 +1431,11 @@ Some key shapes the secret scan in `hygiene.rs` flags had no redaction shape: AW
 - logged: v0.18.4 · 2026-11-29
 
 Deleting the data folder skipped files formslot itself writes there and then said formslot did not create them: `keys.json`, the key file `anthropic.key` that `formslot key set` writes where there is no system password store, `agent_files.json`, and the rotated log `formslot.1.log` (the list expected a `formslot.log.` prefix). The list now holds those, the temporary files their writers leave if stopped part way (`keys.tmp`, `anthropic.tmp`, `service.json.tmp`, `agent_files.json.formslot-*`), and keeps the old `formslot.log.` prefix. The `bin` folder stays off the list: the person puts programs there. Removing the key from the system password store at uninstall is not done here; that is a separate choice for the owner.
+
+### core/src/keys.rs · reading where the key is never creates the data folder
+
+- refers-to: core/src/keys.rs :: index_path, file_path, write_private, status
+- kind: rationale
+- logged: v0.18.4 · 2026-11-29
+
+`index_path` and `file_path` went through `config::data_dir()`, which creates the folder when it is missing, so `key status` and the key check in `setup --remove` made an empty data folder again after the removal had deleted it, and a second removal then reported a data folder to keep. The paths now come from `config::data_dir_path()`, which only names the folder, and `write_private` creates it before writing, so `key set` works on a fresh computer as before. A key read or a removal that finds nothing leaves no folder behind.
