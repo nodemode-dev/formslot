@@ -2,6 +2,14 @@
 
 Versions are written `vX.Y.Z` with dots. Dates are US Eastern. Each section is written from `git log`; the reasons behind a change are in the `HASHOUT_LOG.md` beside the code. This file starts at 0.16.0; earlier versions are in the git history.
 
+## 0.18.5 · 2026-11-29
+
+- Files the secret scan flags are no longer split into search units or read into memory, and units already stored for such files are dropped on the next index.
+- Redaction covers more key shapes: AWS keys starting `ASIA`, fal keys, and a value after a name such as `aws_secret_access_key`.
+- Deleting the data folder in `formslot setup --remove` also deletes the files formslot writes there that it used to leave and call someone else's: `keys.json`, the key file `anthropic.key`, `agent_files.json`, the rotated log `formslot.1.log`, and the temporary files their writers leave if stopped part way.
+- `formslot setup --remove` still keeps your Anthropic key in the system password store, since it is yours, and now says so at the start and under Kept in the summary, with the command that deletes it. `formslot key remove` also accepts the name, as `formslot key remove anthropic`. The guide says the same.
+- `formslot key status`, and the key check in `setup --remove`, no longer create an empty data folder again after the removal deleted it.
+
 ## 0.18.4 · 2026-11-25
 
 - FormSlot can be installed from FormPortal on Linux. The Linux release gains a `.zip` of the same folder the `.tar.gz` holds; FormPortal reads a Linux `.zip` and not a `.tar.gz`, so until now it said "Not built for this computer yet". The `.tar.gz` is still there for a download by hand.
