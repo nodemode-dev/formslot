@@ -5,6 +5,8 @@ Copyright (C) 2026 NodeAgentc, Inc.
 
 Licensed under the GNU General Public License v3.0 (SPDX `GPL-3.0-only`). See `LICENSE`. The third-party work listed below keeps its own licence; all of it is compatible with GPL-3.0.
 
+The full licence texts (copyright lines, conditions and disclaimers) of every crate compiled into the released program are in `THIRD-PARTY-NOTICES.txt`, which ships beside the program. `setup/notices.py` generates it from `Cargo.lock`, `cargo metadata` and the cargo registry, and `python3 setup/notices.py --check` fails while it misses a crate that ships. This file stays the ledger with the reason each component is there.
+
 ## Dependencies
 
 Crates added directly, with the versions in `Cargo.lock`. Each runs in the distributed binary.

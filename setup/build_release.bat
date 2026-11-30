@@ -46,6 +46,7 @@ mkdir "%STAGE%\plugin" "%STAGE%\data" || exit /b 1
 copy /y "%TARGET%\release\formslot-cli.exe" "%STAGE%\formslot.exe" >nul || exit /b 1
 copy /y LICENSE "%STAGE%\" >nul || exit /b 1
 copy /y NOTICE.md "%STAGE%\" >nul || exit /b 1
+copy /y THIRD-PARTY-NOTICES.txt "%STAGE%\" >nul || exit /b 1
 copy /y README.md "%STAGE%\" >nul || exit /b 1
 copy /y formslot_oc_install.bat "%STAGE%\" >nul || exit /b 1
 copy /y "Install formslot.bat" "%STAGE%\" >nul || exit /b 1

@@ -25,6 +25,10 @@ jobs:
       - uses: swatinem/rust-cache@v2
       - name: Engine and command line
         run: cargo test --locked
+      - name: The notices generator
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s setup -p 'test_*.py'
+      - name: THIRD-PARTY-NOTICES.txt covers every crate in the released program
+        run: python3 setup/notices.py --check
 
   release-linux:
     runs-on: ubuntu-latest
@@ -39,6 +43,7 @@ jobs:
         run: |
           stage="$(ls -d dist/formslot-v*-linux-x86_64)"
           tar -tzf "$stage.tar.gz" | grep -qx "$(basename "$stage")/formslot"
+          tar -tzf "$stage.tar.gz" | grep -qx "$(basename "$stage")/THIRD-PARTY-NOTICES.txt"
           ( cd "$stage" && sha256sum --check --quiet SHA256SUMS )
           ( cd dist && sha256sum --check --quiet "$(basename "$stage").tar.gz.sha256" )
           unzip -Z1 "$stage.zip" | grep -qx "$(basename "$stage")/formslot"
@@ -74,6 +79,7 @@ jobs:
           $names = [IO.Compression.ZipFile]::OpenRead($zip.FullName).Entries.FullName
           if (-not ($names -match '[\\/]formslot\.exe$')) { throw 'formslot.exe is not in the zip' }
           if (-not ($names -match '[\\/]SHA256SUMS$')) { throw 'SHA256SUMS is not in the zip' }
+          if (-not ($names -match '[\\/]THIRD-PARTY-NOTICES\.txt$')) { throw 'THIRD-PARTY-NOTICES.txt is not in the zip' }
           if (-not (Test-Path "$($zip.FullName).sha256")) { throw 'the .zip.sha256 is missing' }
       - name: The release script formcompiler runs on Windows
         shell: cmd

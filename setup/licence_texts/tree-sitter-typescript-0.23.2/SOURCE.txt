@@ -1,0 +1,7 @@
+Upstream licence files for this package, fetched from its source repository.
+Repository: https://github.com/tree-sitter/tree-sitter-typescript
+Ref: f975a621f4e7f532fe322e13c4f79495e0a7b2e7
+Package folder in the repository: (root)
+Ref source: .cargo_vcs_info.json in the published crate
+Files:
+  LICENSE: https://github.com/tree-sitter/tree-sitter-typescript/blob/f975a621f4e7f532fe322e13c4f79495e0a7b2e7/LICENSE

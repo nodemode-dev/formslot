@@ -14,7 +14,7 @@ Read `CLAUDE.md` first: it holds the owner's rules. This skill is the map that g
 - Nothing you run may start a real agent program. `formslot eval --arm model` starts `claude`, and `binres::find` looks for `claude`, `codex`, `cursor-agent` and `agy`. Run every command with a made-up `HOME`, a made-up `FORMSLOT_DATA_DIR`, PATH held to the system folders, and no `FORMSLOT_CLAUDE_BIN`.
 - The engine owns the logic. `cli/src` parses arguments, calls `formslot_core` and prints. A new behaviour goes into `core/src` and is reached by the command, the MCP tool and the HTTP route alike.
 - The service listens on 127.0.0.1 and checks Host, Origin and the token on every request (`core/src/http.rs`). Do not add a route that skips `handle`.
-- Every new crate, program, model or data file gets a row in `NOTICE.md` before it is used. GPL stays outside the bundle, AGPL nowhere.
+- Every new crate, program, model or data file gets a row in `NOTICE.md` before it is used. GPL stays outside the bundle, AGPL nowhere. A change to `Cargo.lock` reruns `python3 setup/notices.py` so `THIRD-PARTY-NOTICES.txt` keeps every shipped crate's licence text; CI runs `--check`.
 - No emoji anywhere, no em dash in Markdown, near-zero comments in code. Messages to people are plain English sentences.
 - Never type a count. The tool count comes from `core/src/mcp/schema.rs` (`formslot agents sync` prints it), the gold set size from `docs/eval/gold.jsonl`, the slot count from `data/slots/`.
 
