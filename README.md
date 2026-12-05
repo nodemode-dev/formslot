@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="https://formai.studio/"><b>Download FormSlot on formai.studio</b></a> ·
+  <a href="https://formai.tools/"><b>Download FormSlot on formai.tools</b></a> ·
   <a href="#run-it-from-source">Run it from source</a>
 </p>
 
@@ -135,9 +135,9 @@ Nothing leaves your computer unless you run one of three commands yourself: `pac
 
 | Platform | Download | Release |
 |---|---|---|
-| macOS | [Download FormSlot for macOS](https://formai.studio/get/formslot/macos) | [FormSlot releases](https://github.com/nodemode-dev/formslot/releases) |
-| Windows | [Download FormSlot for Windows](https://formai.studio/get/formslot/windows) | [FormSlot releases](https://github.com/nodemode-dev/formslot/releases) |
-| Linux | [Download FormSlot for Linux](https://formai.studio/get/formslot/linux) | [FormSlot releases](https://github.com/nodemode-dev/formslot/releases) |
+| macOS | [Download FormSlot for macOS](https://formai.tools/get/formslot/macos) | [FormSlot releases](https://github.com/nodemode-dev/formslot/releases) |
+| Windows | [Download FormSlot for Windows](https://formai.tools/get/formslot/windows) | [FormSlot releases](https://github.com/nodemode-dev/formslot/releases) |
+| Linux | [Download FormSlot for Linux](https://formai.tools/get/formslot/linux) | [FormSlot releases](https://github.com/nodemode-dev/formslot/releases) |
 
 [FormCompiler](https://github.com/nodemode-dev/formcompiler) builds and signs every FormSlot release and publishes it on this repository's releases page. [`CHANGELOG.md`](CHANGELOG.md) says what each version changed.
 
