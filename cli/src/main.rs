@@ -79,7 +79,7 @@ const HELP: &str = "formslot: the Form family's context service
   check [--mode warn|deny|off]      PreToolUse hook: reads the hook JSON on stdin, answers declines and reuse
   hook <event>                      Claude Code hook: SessionStart, UserPromptSubmit, PostToolUse, SubagentStart, Stop
   install <repo> [--mode warn|deny] [--enable] [--dry-run]   connect a repository to Claude Code: merge the hooks and the MCP entry, keeping every other key, and write the formslot-lookup and formslot-curation skills and the formslot-scout agent into .claude/skills and .claude/agents
-  connect codex|cursor|antigravity [<repo>] [--user] [--remove] [--dry-run]   add the formslot MCP server to that agent program's own configuration for a project (.codex/config.toml, .cursor/mcp.json, .agents/mcp_config.json) or, with --user, for every project
+  connect codex|cursor|antigravity|grok [<repo>] [--user] [--remove] [--dry-run]   add the formslot MCP server to that agent program's own configuration for a project (.codex/config.toml, .cursor/mcp.json, .agents/mcp_config.json, .mcp.json for Grok Build) or, with --user, for every project
   version    print the version
   help       this text
 

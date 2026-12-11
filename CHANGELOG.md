@@ -2,6 +2,15 @@
 
 Versions are written `vX.Y.Z` with dots. Dates are US Eastern. Each section is written from `git log`; the reasons behind a change are in the `HASHOUT_LOG.md` beside the code. This file starts at 0.16.0; earlier versions are in the git history.
 
+## 0.19.0 · 2026-12-11
+
+- Grok Build is the fifth agent program. `formslot connect grok [<repo>]` adds the formslot MCP server to the project's `.mcp.json`, the file Grok Build reads in Claude Code's format; a project already connected with `formslot install` works in Grok Build as it is, and `connect grok --remove` disconnects it for both. `--user` writes `~/.grok/config.toml` instead, changing nothing else in it.
+- `formslot doctor` and the first step of `formslot setup` look for `grok` too, also in its own install folder (`~/.grok/bin`; on Windows `%USERPROFILE%\.grok\bin` or `%LOCALAPPDATA%\Programs\grok`), and show Grok's official install line when it is missing. Setup still installs nothing.
+- On Windows, the install line shown for Cursor is Cursor's Windows line, `irm 'https://cursor.com/install?win32=true' | iex`.
+- On Windows, a program formslot finds and starts (`claude` in `eval --arm model`, `gitleaks`, `rg`, `curl`) is never handed to the command interpreter with words it would change: an npm shim such as `claude.cmd` starts as the script it names, a path with a space is given by its short name, and otherwise formslot says why and names the `FORMSLOT_<NAME>_BIN` setting that points at the program's `.exe`. The prompt of `eval --arm model` stays on standard input. The model arm itself still runs on macOS and Linux only.
+- `formslot connect --user` finds your home folder the way setup does, so on Windows the entry lands in your user profile even when a shell has set `HOME` elsewhere.
+- The README shows the family's Live status badge and names Grok Build in the agent table; the guide, the contract and the development skill name it too.
+
 ## 0.18.5 · 2026-11-29
 
 - Files the secret scan flags are no longer split into search units or read into memory, and units already stored for such files are dropped on the next index.

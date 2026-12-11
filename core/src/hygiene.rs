@@ -1,5 +1,4 @@
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::OnceLock;
 
 use regex::{Regex, RegexSet};
@@ -99,21 +98,12 @@ pub fn find_gitleaks() -> Option<PathBuf> {
 
 pub fn scan_with_gitleaks(tree: &Path) -> Result<Vec<PathFinding>, String> {
     let binary = find_gitleaks().ok_or_else(|| "gitleaks is not installed".to_string())?;
-    let out = Command::new(binary)
-        .arg("dir")
-        .arg(tree)
-        .args([
-            "--report-format",
-            "json",
-            "--report-path",
-            "-",
-            "--redact",
-            "--no-banner",
-            "--log-level",
-            "error",
-            "--exit-code",
-            "0",
-        ])
+    let mut words: Vec<&std::ffi::OsStr> = vec![std::ffi::OsStr::new("dir"), tree.as_os_str()];
+    words.extend(
+        ["--report-format", "json", "--report-path", "-", "--redact", "--no-banner", "--log-level", "error", "--exit-code", "0"]
+            .map(std::ffi::OsStr::new),
+    );
+    let out = crate::binres::start("gitleaks", &binary, &words)?
         .output()
         .map_err(|e| format!("cannot run gitleaks: {e}"))?;
     if !out.status.success() {

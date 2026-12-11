@@ -1439,3 +1439,43 @@ Deleting the data folder skipped files formslot itself writes there and then sai
 - logged: v0.18.4 · 2026-11-29
 
 `index_path` and `file_path` went through `config::data_dir()`, which creates the folder when it is missing, so `key status` and the key check in `setup --remove` made an empty data folder again after the removal had deleted it, and a second removal then reported a data folder to keep. The paths now come from `config::data_dir_path()`, which only names the folder, and `write_private` creates it before writing, so `key set` works on a fresh computer as before. A key read or a removal that finds nothing leaves no folder behind.
+
+### core/src/binres.rs · install_dirs; core/src/setup.rs · hint (family finder 1.2.0)
+
+- refers-to: core/src/binres.rs :: install_dirs, find, source; core/src/setup.rs :: hint
+- kind: rationale
+- logged: v0.19.0 · 2026-12-11
+
+formslot has no copy of the family's `agent_lookup.py`; `binres` and the install lines in `setup::hint` are its port, and they follow finder 1.2.0. Grok Build's installer puts `grok` in `~/.grok/bin` (Windows: `%USERPROFILE%\.grok\bin`, or `%LOCALAPPDATA%\Programs\grok`) and a program started from a desktop launcher may not have that folder on PATH, so `find` looks there last, after the override, the data folder and PATH, and `source` reports "install folder". The install lines are the finder's: Grok's `curl -fsSL https://x.ai/cli/install.sh | bash` and `irm https://x.ai/cli/install.ps1 | iex`, and Cursor's Windows line `irm 'https://cursor.com/install?win32=true' | iex` where the Unix line was shown before. The finder's `install_argv` is not ported: formslot opens no terminal tab and runs no installer, it only prints the line.
+
+### core/src/binres.rs · start; core/src/eval_model.rs · call
+
+- refers-to: core/src/binres.rs :: start, cmd_safe, short_name, shim_target, batch_file, plain_name; core/src/eval_model.rs :: call
+- kind: rationale
+- logged: v0.19.0 · 2026-12-11
+
+On Windows, `binres::find` can return a `.cmd` or `.bat` (an npm install of `claude` is `claude.cmd`), and Rust starts such a file through cmd.exe, which reads `& | < > ^ ( ) ! %` and quotes in its own way. `start` is the Rust form of the family finder's `start_argv` (1.2.0): a program that is not a batch file starts directly; an npm, pnpm or bun shim starts as the node or bun script (or the .exe) it names, with no command interpreter; any other batch file starts only when every word passes `cmd_safe`, after words with a space are given by their short (8.3) name (`GetShortPathNameW` from kernel32, no new dependency). A refusal names `FORMSLOT_<NAME>_BIN` so the person can point at the .exe. `eval --arm model` builds its words as a list and starts `claude` through it; its prompt already goes on standard input and it passes no system note or inline settings, so nothing else moves to a file. The arm itself still refuses Windows (see "the model arm refuses on Windows"); this keeps the start safe if that changes. Checked: `binres.rs` alone in a scratch crate with clippy for `x86_64-pc-windows-gnu` and Linux, and the shim reader on a copy of npm's `claude.cmd`. Not run on Windows.
+
+### core/src/hygiene.rs, core/src/eval.rs, core/src/dense/fetch.rs · found programs start through binres::start
+
+- refers-to: core/src/hygiene.rs :: scan_with_gitleaks; core/src/eval.rs :: ripgrep_version, rg_counts; core/src/dense/fetch.rs :: fetch
+- kind: rationale
+- logged: v0.19.0 · 2026-12-11
+
+`gitleaks`, `rg` and `curl` are found the same way as `claude` (override, data folder `bin`, PATH), so a `.cmd` or `.bat` wrapper there met the same cmd.exe parsing: the scanned folder's path, the search terms of the baseline arm and the download path. Each now starts through `binres::start` with every word in its list, so the check sees all of them. `start` takes `OsStr` words, and only the batch-file route on Windows needs them as text, so a Unix path that is not UTF-8 still reaches the program unchanged. A refusal is an error where the caller had one (`gitleaks failed`, the download) and "not available" for ripgrep, as a missing `rg` was.
+
+### core/src/connect.rs · Grok Build, the fifth agent program
+
+- refers-to: core/src/connect.rs :: Agent, AGENTS, toml_file, connect; cli/src/connect_cmd.rs :: USAGE, run
+- kind: rationale
+- logged: v0.19.0 · 2026-12-11
+
+The family adds Grok Build (`grok`) as the fifth agent program. It reads a project's `.mcp.json` in Claude Code's format and keeps user servers in `~/.grok/config.toml` as `[mcp_servers.<name>]` tables, the shape of Codex's file (`grok mcp add` writes the same table). So `connect grok` needs no new writer: the project file goes through `merge_mcp` and `unmerge_mcp`, the user file through the TOML section code. The choice between the two writers is now made by the file's extension (`toml_file`), not by the program, and `connect` no longer takes the program. The project file is the one `formslot install` writes for Claude Code, so connecting Grok after install changes nothing, and `connect grok --remove` disconnects both; the usage says so. Decided against a Grok-only project file: Grok has none, and a second copy of the entry would drift. Checked with a made-up HOME: a user file with another table and a key kept, added, added again (left), removed; a project `.mcp.json` with another server kept, added and removed. Not run: a real Grok Build reading either file.
+
+### core/src/setup.rs · check_tools; cli/src/service_cmd.rs · doctor look for grok
+
+- refers-to: core/src/setup.rs :: check_tools; cli/src/service_cmd.rs :: doctor
+- kind: rationale
+- logged: v0.19.0 · 2026-12-11
+
+The first step of setup and `doctor` list the agent programs the person may connect, now five with `grok`, optional like the other three, with Grok's own install line when it is missing. Setup still installs nothing. Checked: `doctor` with a made-up HOME and a stand-in `grok` in `~/.grok/bin`, off PATH, reports it with "install folder".

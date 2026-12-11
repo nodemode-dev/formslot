@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.18.5" src="https://img.shields.io/badge/version-0.18.5-eef0f4?style=flat-square">
+  <img alt="version 0.19.0" src="https://img.shields.io/badge/version-0.19.0-eef0f4?style=flat-square">
   <img alt="Rust" src="https://img.shields.io/badge/Rust-1.90%2B-dea584?style=flat-square&logo=rust&logoColor=white">
   <img alt="SQLite" src="https://img.shields.io/badge/SQLite-bundled-0f80cc?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-3a3a3a?style=flat-square">
-  <img alt="Status: release" src="https://img.shields.io/badge/status-release-d69e2e?style=flat-square">
+  <img alt="Status: Live - v0.19.0" src="https://img.shields.io/badge/status-Live%20--%20v0.19.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -117,8 +117,9 @@ Which agent program gets what:
 | Codex | `formslot connect codex <repo>` | the MCP server, in `.codex/config.toml` |
 | Cursor | `formslot connect cursor <repo>` | the MCP server, in `.cursor/mcp.json` |
 | Antigravity | `formslot connect antigravity <repo>` | the MCP server, in `.agents/mcp_config.json` |
+| Grok Build | `formslot connect grok <repo>` | the MCP server, in `.mcp.json` (the file `formslot install` also writes, so a project connected for Claude Code is connected for Grok Build) |
 
-Hooks, skills and the scout agent are Claude Code's only. The other three programs reach the same 13 tools through the MCP server.
+Hooks, skills and the scout agent are Claude Code's only. The other four programs reach the same 13 tools through the MCP server.
 
 `formslot install <repo>` connects a repository to Claude Code. It merges the hooks into `.claude/settings.json` (a map digest at session start, a reuse and declined-feature check before every write, and a duplicate audit at stop), adds the MCP server to `.mcp.json`, and writes the two skills and the `formslot-scout` agent into `.claude/skills` and `.claude/agents`, where Claude Code loads them. The same parts are also a Claude Code plugin: `claude plugin marketplace add nodemode-dev/formslot`, then `claude plugin install formslot@formslot`. Use one route per project, not both. For work on the plugin itself, `claude --plugin-dir plugin/formslot` loads it for one session. See [`AGENTS.md`](AGENTS.md) and [`docs/CONTRACT.md`](docs/CONTRACT.md).
 

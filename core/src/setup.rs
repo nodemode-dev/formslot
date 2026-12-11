@@ -109,9 +109,12 @@ fn hint(tool: &str, os: Os) -> String {
         ("gitleaks", Os::Windows) => "winget install gitleaks.gitleaks".into(),
         ("gitleaks", _) => "download it from https://github.com/gitleaks/gitleaks/releases".into(),
         ("codex", _) => "npm install -g @openai/codex".into(),
+        ("cursor-agent", Os::Windows) => "irm 'https://cursor.com/install?win32=true' | iex".into(),
         ("cursor-agent", _) => "curl https://cursor.com/install -fsS | bash".into(),
         ("agy", Os::Windows) => "irm https://antigravity.google/cli/install.ps1 | iex".into(),
         ("agy", _) => "curl -fsSL https://antigravity.google/cli/install.sh | bash".into(),
+        ("grok", Os::Windows) => "irm https://x.ai/cli/install.ps1 | iex".into(),
+        ("grok", _) => "curl -fsSL https://x.ai/cli/install.sh | bash".into(),
         _ => String::new(),
     }
 }
@@ -182,6 +185,13 @@ pub fn check_tools() -> Vec<ToolCheck> {
             purpose: "Antigravity can use formslot's tools once you run `formslot connect antigravity`",
             found: found("agy"),
             hint: hint("agy", os),
+        },
+        ToolCheck {
+            name: "grok",
+            need: Need::Optional,
+            purpose: "Grok Build can use formslot's tools once you run `formslot connect grok`",
+            found: found("grok"),
+            hint: hint("grok", os),
         },
     ]
 }

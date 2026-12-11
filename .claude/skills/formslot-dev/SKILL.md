@@ -11,7 +11,7 @@ Read `CLAUDE.md` first: it holds the owner's rules. This skill is the map that g
 
 - Edit by hand, one region at a time, after reading the file. No sed, no patch, no script that changes tracked files. A file that is generated (`agents/manifest.json`) comes only from its generator, `formslot agents sync`.
 - No test is written until the owner asks in words. What should be tested goes into `TEST_PLAN.md` in the planning sidecar, never into this tree.
-- Nothing you run may start a real agent program. `formslot eval --arm model` starts `claude`, and `binres::find` looks for `claude`, `codex`, `cursor-agent` and `agy`. Run every command with a made-up `HOME`, a made-up `FORMSLOT_DATA_DIR`, PATH held to the system folders, and no `FORMSLOT_CLAUDE_BIN`.
+- Nothing you run may start a real agent program. `formslot eval --arm model` starts `claude`, and `binres::find` looks for `claude`, `codex`, `cursor-agent`, `agy` and `grok` (also in `~/.grok/bin`). Run every command with a made-up `HOME`, a made-up `FORMSLOT_DATA_DIR`, PATH held to the system folders, and no `FORMSLOT_CLAUDE_BIN`.
 - The engine owns the logic. `cli/src` parses arguments, calls `formslot_core` and prints. A new behaviour goes into `core/src` and is reached by the command, the MCP tool and the HTTP route alike.
 - The service listens on 127.0.0.1 and checks Host, Origin and the token on every request (`core/src/http.rs`). Do not add a route that skips `handle`.
 - Every new crate, program, model or data file gets a row in `NOTICE.md` before it is used. GPL stays outside the bundle, AGPL nowhere. A change to `Cargo.lock` reruns `python3 setup/notices.py` so `THIRD-PARTY-NOTICES.txt` keeps every shipped crate's licence text; CI runs `--check`.
@@ -60,7 +60,7 @@ Read `CLAUDE.md` first: it holds the owner's rules. This skill is the map that g
 
 ## Versions and hand-back
 
-- The version is written in five places and all move in the release commit, which is last on the branch: `Cargo.toml`, the two formslot entries in `Cargo.lock`, the README badge and `plugin/formslot/.claude-plugin/plugin.json`. `CHANGELOG.md` gets a section in the same commit.
+- The version is written in six places and all move in the release commit, which is last on the branch: `Cargo.toml`, the two formslot entries in `Cargo.lock`, the README version badge and its `Live - vX.Y.Z` status badge, and `plugin/formslot/.claude-plugin/plugin.json`. `CHANGELOG.md` gets a section in the same commit.
 - Commits have one author and committer, `nodemode-ai <mackin@nodemode.ai>`, and no attribution line of any kind. One commit per coherent change, in the style of `git log`.
 - Work goes back as a zip of the repository on a working branch with a clean tree, the pull request text, and the planning sidecar. Never push, never create a `compile_v*` branch.
 - formcompiler builds the version it finds on `main` once `ci.yml` has passed on that commit. Do not change the README status line.

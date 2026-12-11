@@ -260,21 +260,17 @@ fn kill_group(pid: u32) {
 
 fn call(bin: &Path, cwd: &Path, input: &str, model: Option<&str>, budget: f64) -> Finished {
     let started = Instant::now();
-    let mut cmd = Command::new(bin);
-    cmd.current_dir(cwd)
-        .env_remove("ANTHROPIC_API_KEY")
-        .args(["--max-budget-usd", &format!("{budget:.4}")])
-        .arg("-p")
-        .args(["--output-format", "stream-json", "--verbose"])
-        .arg("--tools")
-        .arg(ALLOWED.join(","))
-        .arg("--disallowedTools")
-        .args(BLOCKED)
-        .args(["--permission-mode", "default"])
-        .args(["--safe-mode", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence"]);
+    let mut words: Vec<String> = vec!["--max-budget-usd".into(), format!("{budget:.4}"), "-p".into(), "--output-format".into(), "stream-json".into(), "--verbose".into(), "--tools".into(), ALLOWED.join(","), "--disallowedTools".into()];
+    words.extend(BLOCKED.iter().map(|w| w.to_string()));
+    words.extend(["--permission-mode", "default", "--safe-mode", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence"].map(String::from));
     if let Some(m) = model {
-        cmd.args(["--model", m]);
+        words.extend(["--model".to_string(), m.to_string()]);
     }
+    let mut cmd = match binres::start("claude", bin, &words) {
+        Ok(cmd) => cmd,
+        Err(e) => return Finished { result: None, tools: 0, timed_out: false, wall: 0.0, error: Some(format!("cannot start {}: {e}", bin.display())) },
+    };
+    cmd.current_dir(cwd).env_remove("ANTHROPIC_API_KEY");
     cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     #[cfg(unix)]
     {
