@@ -9,6 +9,7 @@ pub enum Agent {
     Codex,
     Cursor,
     Antigravity,
+    Grok,
 }
 
 impl Agent {
@@ -17,6 +18,7 @@ impl Agent {
             "codex" => Some(Agent::Codex),
             "cursor" => Some(Agent::Cursor),
             "antigravity" => Some(Agent::Antigravity),
+            "grok" => Some(Agent::Grok),
             _ => None,
         }
     }
@@ -26,6 +28,7 @@ impl Agent {
             Agent::Codex => "Codex",
             Agent::Cursor => "Cursor",
             Agent::Antigravity => "Antigravity",
+            Agent::Grok => "Grok Build",
         }
     }
 
@@ -34,6 +37,7 @@ impl Agent {
             Agent::Codex => "codex",
             Agent::Cursor => "cursor-agent",
             Agent::Antigravity => "agy",
+            Agent::Grok => "grok",
         }
     }
 
@@ -42,6 +46,7 @@ impl Agent {
             Agent::Codex => repo.join(".codex").join("config.toml"),
             Agent::Cursor => repo.join(".cursor").join("mcp.json"),
             Agent::Antigravity => repo.join(".agents").join("mcp_config.json"),
+            Agent::Grok => repo.join(".mcp.json"),
         }
     }
 
@@ -50,11 +55,16 @@ impl Agent {
             Agent::Codex => std::env::var_os("CODEX_HOME").filter(|v| !v.is_empty()).map(PathBuf::from).unwrap_or_else(|| home.join(".codex")).join("config.toml"),
             Agent::Cursor => home.join(".cursor").join("mcp.json"),
             Agent::Antigravity => home.join(".gemini").join("config").join("mcp_config.json"),
+            Agent::Grok => home.join(".grok").join("config.toml"),
         }
     }
 }
 
-pub const AGENTS: [Agent; 3] = [Agent::Codex, Agent::Cursor, Agent::Antigravity];
+pub const AGENTS: [Agent; 4] = [Agent::Codex, Agent::Cursor, Agent::Antigravity, Agent::Grok];
+
+fn toml_file(path: &Path) -> bool {
+    path.extension().is_some_and(|e| e == "toml")
+}
 
 fn read(path: &Path) -> crate::Result<Option<String>> {
     no_link(path)?;
@@ -120,15 +130,16 @@ fn toml_remove(text: &str) -> (String, &'static str) {
     (kept, "formslot server removed")
 }
 
-pub fn connect(agent: Agent, path: &Path, remove: bool, dry_run: bool) -> crate::Result<String> {
+pub fn connect(path: &Path, remove: bool, dry_run: bool) -> crate::Result<String> {
     let found = read(path)?;
-    let (fresh, note): (String, String) = match (agent, remove, found.as_deref()) {
+    let toml = toml_file(path);
+    let (fresh, note): (String, String) = match (toml, remove, found.as_deref()) {
         (_, true, None) => return Ok(format!("{}: nothing to remove (no file)", path.display())),
-        (Agent::Codex, true, Some(text)) => {
+        (true, true, Some(text)) => {
             let (fresh, note) = toml_remove(text);
             (fresh, note.to_string())
         }
-        (Agent::Codex, false, text) => {
+        (true, false, text) => {
             let (fresh, note) = toml_add(text);
             (fresh, note.to_string())
         }

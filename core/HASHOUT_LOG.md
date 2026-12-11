@@ -1463,3 +1463,11 @@ On Windows, `binres::find` can return a `.cmd` or `.bat` (an npm install of `cla
 - logged: v0.19.0 · 2026-12-11
 
 `gitleaks`, `rg` and `curl` are found the same way as `claude` (override, data folder `bin`, PATH), so a `.cmd` or `.bat` wrapper there met the same cmd.exe parsing: the scanned folder's path, the search terms of the baseline arm and the download path. Each now starts through `binres::start` with every word in its list, so the check sees all of them. `start` takes `OsStr` words, and only the batch-file route on Windows needs them as text, so a Unix path that is not UTF-8 still reaches the program unchanged. A refusal is an error where the caller had one (`gitleaks failed`, the download) and "not available" for ripgrep, as a missing `rg` was.
+
+### core/src/connect.rs · Grok Build, the fifth agent program
+
+- refers-to: core/src/connect.rs :: Agent, AGENTS, toml_file, connect; cli/src/connect_cmd.rs :: USAGE, run
+- kind: rationale
+- logged: v0.19.0 · 2026-12-11
+
+The family adds Grok Build (`grok`) as the fifth agent program. It reads a project's `.mcp.json` in Claude Code's format and keeps user servers in `~/.grok/config.toml` as `[mcp_servers.<name>]` tables, the shape of Codex's file (`grok mcp add` writes the same table). So `connect grok` needs no new writer: the project file goes through `merge_mcp` and `unmerge_mcp`, the user file through the TOML section code. The choice between the two writers is now made by the file's extension (`toml_file`), not by the program, and `connect` no longer takes the program. The project file is the one `formslot install` writes for Claude Code, so connecting Grok after install changes nothing, and `connect grok --remove` disconnects both; the usage says so. Decided against a Grok-only project file: Grok has none, and a second copy of the entry would drift. Checked with a made-up HOME: a user file with another table and a key kept, added, added again (left), removed; a project `.mcp.json` with another server kept, added and removed. Not run: a real Grok Build reading either file.

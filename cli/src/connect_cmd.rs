@@ -3,13 +3,14 @@ use std::process::ExitCode;
 
 use formslot_core::connect::{self, Agent};
 
-const USAGE: &str = "formslot connect codex|cursor|antigravity [<repo>] [--user] [--remove] [--dry-run]
+const USAGE: &str = "formslot connect codex|cursor|antigravity|grok [<repo>] [--user] [--remove] [--dry-run]
   adds the formslot MCP server to one agent program's own configuration and changes nothing else in the file
-  <repo>     the project to connect (the current folder when left out): .codex/config.toml, .cursor/mcp.json or .agents/mcp_config.json
-  --user     the file for every project instead: ~/.codex/config.toml, ~/.cursor/mcp.json or ~/.gemini/config/mcp_config.json
+  <repo>     the project to connect (the current folder when left out): .codex/config.toml, .cursor/mcp.json, .agents/mcp_config.json or, for Grok Build, .mcp.json
+  --user     the file for every project instead: ~/.codex/config.toml, ~/.cursor/mcp.json, ~/.gemini/config/mcp_config.json or ~/.grok/config.toml
   --remove   take the formslot entry out again; an entry changed by hand is left
   --dry-run  say what would change and write nothing
-Claude Code is connected with `formslot install <repo>`, which also brings the hooks, the skill and the scout agent.";
+Claude Code is connected with `formslot install <repo>`, which also brings the hooks, the skill and the scout agent.
+Grok Build reads the project's .mcp.json, the file Claude Code reads too: a project connected with `formslot install` needs no `connect grok`, and `connect grok --remove` takes the entry out for both.";
 
 fn fail(message: String) -> ExitCode {
     eprintln!("formslot: {message}");
@@ -65,7 +66,7 @@ pub fn run(args: &[String]) -> ExitCode {
         }
         agent.project_file(&folder)
     };
-    match connect::connect(agent, &path, remove, dry_run) {
+    match connect::connect(&path, remove, dry_run) {
         Ok(line) => {
             println!("{line}");
             if !remove && !dry_run {
