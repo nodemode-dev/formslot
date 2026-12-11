@@ -1439,3 +1439,11 @@ Deleting the data folder skipped files formslot itself writes there and then sai
 - logged: v0.18.4 · 2026-11-29
 
 `index_path` and `file_path` went through `config::data_dir()`, which creates the folder when it is missing, so `key status` and the key check in `setup --remove` made an empty data folder again after the removal had deleted it, and a second removal then reported a data folder to keep. The paths now come from `config::data_dir_path()`, which only names the folder, and `write_private` creates it before writing, so `key set` works on a fresh computer as before. A key read or a removal that finds nothing leaves no folder behind.
+
+### core/src/binres.rs · install_dirs; core/src/setup.rs · hint (family finder 1.2.0)
+
+- refers-to: core/src/binres.rs :: install_dirs, find, source; core/src/setup.rs :: hint
+- kind: rationale
+- logged: v0.19.0 · 2026-12-11
+
+formslot has no copy of the family's `agent_lookup.py`; `binres` and the install lines in `setup::hint` are its port, and they follow finder 1.2.0. Grok Build's installer puts `grok` in `~/.grok/bin` (Windows: `%USERPROFILE%\.grok\bin`, or `%LOCALAPPDATA%\Programs\grok`) and a program started from a desktop launcher may not have that folder on PATH, so `find` looks there last, after the override, the data folder and PATH, and `source` reports "install folder". The install lines are the finder's: Grok's `curl -fsSL https://x.ai/cli/install.sh | bash` and `irm https://x.ai/cli/install.ps1 | iex`, and Cursor's Windows line `irm 'https://cursor.com/install?win32=true' | iex` where the Unix line was shown before. The finder's `install_argv` is not ported: formslot opens no terminal tab and runs no installer, it only prints the line.

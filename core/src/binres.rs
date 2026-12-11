@@ -82,12 +82,29 @@ pub fn refused(name: &str) -> Option<PathBuf> {
     in_data_bin(name).is_none().then_some(found)
 }
 
+pub fn install_dirs(name: &str) -> Vec<PathBuf> {
+    if name != "grok" {
+        return Vec::new();
+    }
+    let mut dirs: Vec<PathBuf> = crate::setup::home_dir().map(|h| h.join(".grok").join("bin")).into_iter().collect();
+    if cfg!(windows)
+        && let Some(local) = env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty())
+    {
+        dirs.push(PathBuf::from(local).join("Programs").join("grok"));
+    }
+    dirs
+}
+
+fn in_install_dirs(name: &str) -> Option<PathBuf> {
+    install_dirs(name).iter().find_map(|dir| in_dir(dir, name))
+}
+
 pub fn find(name: &str) -> Option<PathBuf> {
     if let Some(value) = env::var_os(env_name(name)).filter(|v| !v.is_empty()) {
         let given = PathBuf::from(value);
         return runnable(&given).then_some(given);
     }
-    in_data_bin(name).or_else(|| on_path(name))
+    in_data_bin(name).or_else(|| on_path(name)).or_else(|| in_install_dirs(name))
 }
 
 pub fn command(name: &str) -> PathBuf {
@@ -101,6 +118,8 @@ pub fn source(name: &str) -> &'static str {
         "data folder"
     } else if on_path(name).is_some() {
         "PATH"
+    } else if in_install_dirs(name).is_some() {
+        "install folder"
     } else {
         "not found"
     }
