@@ -186,6 +186,13 @@ pub fn check_tools() -> Vec<ToolCheck> {
             found: found("agy"),
             hint: hint("agy", os),
         },
+        ToolCheck {
+            name: "grok",
+            need: Need::Optional,
+            purpose: "Grok Build can use formslot's tools once you run `formslot connect grok`",
+            found: found("grok"),
+            hint: hint("grok", os),
+        },
     ]
 }
 

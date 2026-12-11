@@ -1471,3 +1471,11 @@ On Windows, `binres::find` can return a `.cmd` or `.bat` (an npm install of `cla
 - logged: v0.19.0 · 2026-12-11
 
 The family adds Grok Build (`grok`) as the fifth agent program. It reads a project's `.mcp.json` in Claude Code's format and keeps user servers in `~/.grok/config.toml` as `[mcp_servers.<name>]` tables, the shape of Codex's file (`grok mcp add` writes the same table). So `connect grok` needs no new writer: the project file goes through `merge_mcp` and `unmerge_mcp`, the user file through the TOML section code. The choice between the two writers is now made by the file's extension (`toml_file`), not by the program, and `connect` no longer takes the program. The project file is the one `formslot install` writes for Claude Code, so connecting Grok after install changes nothing, and `connect grok --remove` disconnects both; the usage says so. Decided against a Grok-only project file: Grok has none, and a second copy of the entry would drift. Checked with a made-up HOME: a user file with another table and a key kept, added, added again (left), removed; a project `.mcp.json` with another server kept, added and removed. Not run: a real Grok Build reading either file.
+
+### core/src/setup.rs · check_tools; cli/src/service_cmd.rs · doctor look for grok
+
+- refers-to: core/src/setup.rs :: check_tools; cli/src/service_cmd.rs :: doctor
+- kind: rationale
+- logged: v0.19.0 · 2026-12-11
+
+The first step of setup and `doctor` list the agent programs the person may connect, now five with `grok`, optional like the other three, with Grok's own install line when it is missing. Setup still installs nothing. Checked: `doctor` with a made-up HOME and a stand-in `grok` in `~/.grok/bin`, off PATH, reports it with "install folder".

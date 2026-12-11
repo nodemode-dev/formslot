@@ -484,7 +484,7 @@ pub fn doctor(args: &[String]) -> ExitCode {
         None => report.line("idle shutdown", "off"),
     }
     store_version(&mut report);
-    for name in ["claude", "codex", "cursor-agent", "agy"] {
+    for name in ["claude", "codex", "cursor-agent", "agy", "grok"] {
         match binres::find(name) {
             Some(path) => report.line(name, &format!("{} ({})", path.display(), binres::source(name))),
             None => report.line(name, &format!("not found (an agent program; optional; set {} if it is installed somewhere else)", binres::env_name(name))),
