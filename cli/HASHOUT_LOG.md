@@ -343,3 +343,11 @@ With another program on 127.0.0.1:5645, `formslot start` said only that the serv
 - logged: v0.18.4 · 2026-11-29
 
 Owner decision: `setup --remove` keeps the person's Anthropic key in the system password store, because they entered it and it is theirs, but says so plainly. Before, the removal never mentioned the key, so it stayed stored with nothing pointing at it. The place is read once at the start from `keys::status`, which reads only `keys.json` and never the password store, so the removal still never touches the password store, and the place is known even after `--purge` deletes `keys.json`. With the key in the system store, a notice after the intro says it is still stored and how to delete it: `formslot key remove anthropic` before step 4 removes the program, or afterwards `./formslot key remove anthropic` (`.\formslot` on Windows) in the download folder, since a bare `formslot` is no longer on PATH by then, or the password manager entry whose name includes formslot (the entry is named differently on each system). The summary lists it under Kept with the download folder form. A key file is listed under Kept only while it is still on disk, since deleting the data folder deletes it. `key remove` now also takes the name `anthropic`, so the command the notice prints works as written; any other name or extra word is still refused. A key saved in the password store by other means with no index line is not reported: finding it would mean reading the password store. Tests cover the text, the summary path with the place stubbed, and the argument parsing; none reaches the password store. Not run here: the test binary links the password store crate, so only check and clippy were run.
+
+### cli/src/connect_cmd.rs · run, the home folder for --user
+
+- refers-to: cli/src/connect_cmd.rs :: run; core/src/setup.rs :: home_dir
+- kind: rationale
+- logged: v0.19.0 · 2026-12-11
+
+`connect --user` took `HOME` first on every system. On Windows a shell such as MSYS2 or Cygwin can set `HOME` to a folder that is not the user profile, while Codex, Cursor, Antigravity and Grok Build read their files under the profile, so the entry could land where the program never looks. It now uses `setup::home_dir`, which setup already uses: `USERPROFILE` first on Windows, `HOME` first elsewhere, and the message names the variable that system needs.

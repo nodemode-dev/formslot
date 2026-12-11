@@ -52,10 +52,10 @@ pub fn run(args: &[String]) -> ExitCode {
         return fail("give a project folder or --user, not both".to_string());
     }
     let path = if user {
-        let Some(home) = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).filter(|v| !v.is_empty()) else {
-            return fail("the home folder is not known (HOME is not set)".to_string());
+        let Some(home) = formslot_core::setup::home_dir() else {
+            return fail(format!("the home folder is not known ({} is not set)", if cfg!(windows) { "USERPROFILE" } else { "HOME" }));
         };
-        agent.user_file(&PathBuf::from(home))
+        agent.user_file(&home)
     } else {
         let folder = match repo.map(Ok).unwrap_or_else(std::env::current_dir) {
             Ok(folder) => folder,
