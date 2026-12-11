@@ -163,8 +163,7 @@ fn add_docs(conn: &Connection, corpus_id: i64, path: &str, oid: &str, mode: docs
 }
 
 pub fn sync(conn: &Connection, corpus_id: i64, format: &str, repo: &Repo) -> crate::Result<SyncStats> {
-    let mut stats = SyncStats::default();
-    stats.removed = conn
+    let removed = conn
         .execute(
             "DELETE FROM search_unit WHERE corpus_id = ?1 AND (NOT EXISTS \
              (SELECT 1 FROM file f WHERE f.corpus_id = search_unit.corpus_id AND f.path = search_unit.path AND f.oid = search_unit.oid) \
@@ -172,6 +171,7 @@ pub fn sync(conn: &Connection, corpus_id: i64, format: &str, repo: &Repo) -> cra
             params![corpus_id, format],
         )
         .map_err(sql)? as u64;
+    let mut stats = SyncStats { removed, ..Default::default() };
     let pending: Vec<(String, String)> = {
         let mut stmt = conn
             .prepare(

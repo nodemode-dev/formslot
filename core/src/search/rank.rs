@@ -91,8 +91,8 @@ pub fn build(conn: &Connection, corpus_id: i64) -> crate::Result<Graph> {
     files.dedup();
     for path in files {
         let key = (path.clone(), String::new());
-        if !index.contains_key(&key) {
-            index.insert(key, nodes.len());
+        if let std::collections::btree_map::Entry::Vacant(slot) = index.entry(key) {
+            slot.insert(nodes.len());
             nodes.push(Node {
                 path,
                 qualified: String::new(),

@@ -231,6 +231,7 @@ pub fn corpus_with_path(conn: &Connection, corpora: &[Target], path: &str) -> Re
     Ok(None)
 }
 
+#[derive(Default)]
 pub struct Excerpter {
     readers: HashMap<i64, Option<BlobReader>>,
 }

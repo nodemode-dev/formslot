@@ -945,7 +945,9 @@ fn windows_path_has(dir: &Path) -> bool {
     out.map(|o| String::from_utf8_lossy(&o.stdout).trim() == "yes").unwrap_or(false)
 }
 
-fn connections() -> Vec<(String, String, Option<(bool, bool)>)> {
+type ConnectionRow = (String, String, Option<(bool, bool)>);
+
+fn connections() -> Vec<ConnectionRow> {
     indexed()
         .into_iter()
         .map(|(n, p, _)| {

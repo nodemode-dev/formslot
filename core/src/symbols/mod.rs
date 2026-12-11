@@ -201,6 +201,7 @@ impl<'a> Cx<'a> {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn unit(
         &mut self,
         kind: &str,

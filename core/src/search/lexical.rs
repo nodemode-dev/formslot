@@ -244,9 +244,10 @@ fn term_weights(conn: &Connection, query: &str) -> Vec<(String, f64)> {
 }
 
 type WeightKey = (String, String, i64, i64, i64, String, i64);
+type Weights = (WeightKey, Vec<(String, f64)>);
 
 thread_local! {
-    static WEIGHTS: std::cell::RefCell<Option<(WeightKey, Vec<(String, f64)>)>> = const { std::cell::RefCell::new(None) };
+    static WEIGHTS: std::cell::RefCell<Option<Weights>> = const { std::cell::RefCell::new(None) };
 }
 
 fn weights_key(conn: &Connection, query: &str) -> Option<WeightKey> {

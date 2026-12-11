@@ -104,10 +104,10 @@ fn walk_into(root: &Path, dir: &Path, out: &mut Vec<String>) -> crate::Result<()
             if !SKIPPED_DIRS.contains(&name.as_str()) {
                 walk_into(root, &entry.path(), out)?;
             }
-        } else if kind.is_file() {
-            if let Ok(rel) = entry.path().strip_prefix(root) {
-                out.push(rel.to_string_lossy().replace('\\', "/"));
-            }
+        } else if kind.is_file()
+            && let Ok(rel) = entry.path().strip_prefix(root)
+        {
+            out.push(rel.to_string_lossy().replace('\\', "/"));
         }
     }
     Ok(())
@@ -177,12 +177,11 @@ fn reason_for(conn: &Connection, row: &SlotRow) -> String {
     let mut parts = Vec::new();
     if let Some(reason) = manifest::text_at(manifest, &["statusReason"]) {
         parts.push(reason.to_string());
-    } else if row.status == "declined" {
-        if let Ok(events) = storage::events(conn, &row.id) {
-            if let Some(event) = events.iter().rev().find(|e| e.action == "decline") {
-                parts.push(event.note.clone());
-            }
-        }
+    } else if row.status == "declined"
+        && let Ok(events) = storage::events(conn, &row.id)
+        && let Some(event) = events.iter().rev().find(|e| e.action == "decline")
+    {
+        parts.push(event.note.clone());
     }
     if let Some(by) = manifest::text_at(manifest, &["supersededBy"]) {
         parts.push(format!("use {by}"));

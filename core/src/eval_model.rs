@@ -152,7 +152,7 @@ pub fn sample(gold: &[Gold], n: usize, seed: u64) -> Vec<Gold> {
     for (take, items) in &groups {
         out.extend(items.iter().take(*take).map(|g| (*g).clone()));
     }
-    out.sort_by(|a, b| a.line.cmp(&b.line));
+    out.sort_by_key(|g| g.line);
     out
 }
 
@@ -403,6 +403,7 @@ fn main_model(v: &Value) -> String {
         .unwrap_or_default()
 }
 
+#[allow(clippy::too_many_arguments)]
 fn one(
     bin: &Path,
     cwd: &Path,

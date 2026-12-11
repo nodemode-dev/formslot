@@ -177,10 +177,10 @@ fn legacy_anchors(title: &str, level: usize, body: &str, log_dir: &str, units: &
             scopes.push(after[open + 1..].trim_end_matches(')').to_string());
         }
     }
-    if level == 3 {
-        if let Some(first) = title.split(" · ").next() {
-            scopes.push(first.to_string());
-        }
+    if level == 3
+        && let Some(first) = title.split(" · ").next()
+    {
+        scopes.push(first.to_string());
     }
     let mut files: Vec<String> = Vec::new();
     let mut previous: Option<String> = None;

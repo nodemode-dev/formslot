@@ -110,12 +110,11 @@ pub fn rank_entries(conn: &Connection, corpus_id: i64) -> crate::Result<Map> {
     }
     let mut score: Vec<f64> = graph.rank.clone();
     for (i, n) in graph.nodes.iter().enumerate() {
-        if n.kind == "method" {
-            if let Some((parent, _)) = n.qualified.rsplit_once('.') {
-                if let Some(&p) = by_key.get(&(n.path.as_str(), parent)) {
-                    score[p] += graph.rank[i];
-                }
-            }
+        if n.kind == "method"
+            && let Some((parent, _)) = n.qualified.rsplit_once('.')
+            && let Some(&p) = by_key.get(&(n.path.as_str(), parent))
+        {
+            score[p] += graph.rank[i];
         }
     }
     let mut per_file: HashMap<&str, usize> = HashMap::new();

@@ -92,7 +92,7 @@ pub fn header_spdx(text: &str) -> Option<String> {
     for line in text.lines().take(HEADER_LINES) {
         if let Some(found) = header_regex().captures(line) {
             let raw = found.get(1)?.as_str();
-            let cleaned = raw.trim().trim_end_matches(|c: char| matches!(c, '*' | '/' | '>' | '-' | '#' | '}' | ' '));
+            let cleaned = raw.trim().trim_end_matches(['*', '/', '>', '-', '#', '}', ' ']);
             if !cleaned.is_empty() {
                 return Some(cleaned.to_string());
             }

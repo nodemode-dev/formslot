@@ -357,13 +357,13 @@ pub fn recall(args: &[String]) -> ExitCode {
         return ExitCode::SUCCESS;
     }
     print!("{}", found.rendered);
-    if let Some(budget) = found.budget_tokens {
-        if found.truncated > 0 || found.omitted > 0 {
-            println!(
-                "note: to stay within {budget} tokens, {} longest texts were truncated (marked in the text) and {} records were left out",
-                found.truncated, found.omitted
-            );
-        }
+    if let Some(budget) = found.budget_tokens
+        && (found.truncated > 0 || found.omitted > 0)
+    {
+        println!(
+            "note: to stay within {budget} tokens, {} longest texts were truncated (marked in the text) and {} records were left out",
+            found.truncated, found.omitted
+        );
     }
     println!("total ~{} tokens (characters / 4, rounded up)", found.tokens);
     ExitCode::SUCCESS

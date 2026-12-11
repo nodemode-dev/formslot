@@ -140,6 +140,7 @@ fn stem_of(path: &str) -> &str {
     name.split('.').next().unwrap_or(name)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn record(
     accs: &mut HashMap<String, Acc>,
     files: &HashMap<String, FileInfo>,
@@ -366,10 +367,10 @@ fn existing(conn: &Connection) -> crate::Result<Existing> {
         if let Some(list) = row.manifest.get("copies").and_then(Value::as_array) {
             for copy in list {
                 let relation = copy.get("relation").and_then(Value::as_str).unwrap_or("");
-                if relation.starts_with("clone-") || relation == "related-similar" {
-                    if let (Some(r), Some(p)) = (copy.get("repo").and_then(Value::as_str), copy.get("path").and_then(Value::as_str)) {
-                        found.copies.insert((r.to_string(), p.to_string()));
-                    }
+                if (relation.starts_with("clone-") || relation == "related-similar")
+                    && let (Some(r), Some(p)) = (copy.get("repo").and_then(Value::as_str), copy.get("path").and_then(Value::as_str))
+                {
+                    found.copies.insert((r.to_string(), p.to_string()));
                 }
             }
         }
@@ -530,14 +531,15 @@ fn unit_doc(lines: &[&str], start: i64, language: &str) -> String {
         break;
     }
     parts.reverse();
-    if parts.is_empty() && language == "py" {
-        if let Some(next) = lines.get(at + 1) {
-            let t = next.trim();
-            if t.starts_with("\"\"\"") || t.starts_with("'''") {
-                let s = strip_marks(t);
-                if !s.is_empty() {
-                    parts.push(s);
-                }
+    if parts.is_empty()
+        && language == "py"
+        && let Some(next) = lines.get(at + 1)
+    {
+        let t = next.trim();
+        if t.starts_with("\"\"\"") || t.starts_with("'''") {
+            let s = strip_marks(t);
+            if !s.is_empty() {
+                parts.push(s);
             }
         }
     }
@@ -797,7 +799,8 @@ pub fn suggest(store: &Store, corpus_key: &str, opts: Options) -> crate::Result<
     }
     let candidates_found = cands.len();
 
-    let mut buckets: HashMap<(String, Option<(i64, String)>), Vec<Cand>> = HashMap::new();
+    type BucketKey = (String, Option<(i64, String)>);
+    let mut buckets: HashMap<BucketKey, Vec<Cand>> = HashMap::new();
     let mut singles: Vec<Cluster> = Vec::new();
     for (cand, primary) in cands {
         match primary {

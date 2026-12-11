@@ -248,13 +248,13 @@ pub fn line_indent(text: &str, at: usize) -> String {
 }
 
 pub fn unit_of(text: &str, root: &Node) -> String {
-    if let Kind::Object(members) = &root.kind {
-        if let Some(first) = members.first() {
-            let indent = line_indent(text, first.key_start);
-            let only_space = text[..first.key_start].rsplit('\n').next().map(|l| l.trim().is_empty()).unwrap_or(false);
-            if only_space && !indent.is_empty() {
-                return indent;
-            }
+    if let Kind::Object(members) = &root.kind
+        && let Some(first) = members.first()
+    {
+        let indent = line_indent(text, first.key_start);
+        let only_space = text[..first.key_start].rsplit('\n').next().map(|l| l.trim().is_empty()).unwrap_or(false);
+        if only_space && !indent.is_empty() {
+            return indent;
         }
     }
     "  ".to_string()
@@ -317,7 +317,7 @@ pub fn append(text: &str, container: &Node, items: &[(Option<String>, J)], unit:
 }
 
 pub fn apply(text: &str, mut splices: Vec<Splice>) -> String {
-    splices.sort_by(|a, b| b.start.cmp(&a.start));
+    splices.sort_by_key(|s| std::cmp::Reverse(s.start));
     let mut out = text.to_string();
     for s in splices {
         out.replace_range(s.start..s.end, &s.text);

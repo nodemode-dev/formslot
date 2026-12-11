@@ -31,10 +31,10 @@ fn top(cx: &mut Cx, node: Node, listed: &mut HashSet<String>) {
 fn unwrap_statement(node: Node) -> Node {
     if node.kind() == "expression_statement" {
         let mut cursor = node.walk();
-        if let Some(inner) = node.named_children(&mut cursor).next() {
-            if inner.kind() == "internal_module" || inner.kind() == "module" {
-                return inner;
-            }
+        if let Some(inner) = node.named_children(&mut cursor).next()
+            && (inner.kind() == "internal_module" || inner.kind() == "module")
+        {
+            return inner;
         }
     }
     node
@@ -295,11 +295,11 @@ fn call(cx: &mut Cx, node: Node) {
         return;
     }
     let name = callee(cx, function);
-    if name == "invoke" {
-        if let Some(command) = first_string(cx, node) {
-            cx.reference(&command, "invoke", line);
-            return;
-        }
+    if name == "invoke"
+        && let Some(command) = first_string(cx, node)
+    {
+        cx.reference(&command, "invoke", line);
+        return;
     }
     cx.reference(&name, "call", line);
 }

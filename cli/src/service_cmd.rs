@@ -420,14 +420,13 @@ fn repo_commands(report: &mut Report, repo: &Path) {
     if let Some(value) = std::fs::read_to_string(repo.join(".claude").join("settings.json"))
         .ok()
         .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        && let Some(events) = value.get("hooks").and_then(Value::as_object)
     {
-        if let Some(events) = value.get("hooks").and_then(Value::as_object) {
-            for (event, groups) in events {
-                for group in groups.as_array().into_iter().flatten() {
-                    for hook in group.get("hooks").and_then(Value::as_array).into_iter().flatten() {
-                        if let Some(c) = hook.get("command").and_then(Value::as_str).filter(|c| install::is_ours(c)) {
-                            commands.push((format!("hooks.{event}"), install::program_of(c)));
-                        }
+        for (event, groups) in events {
+            for group in groups.as_array().into_iter().flatten() {
+                for hook in group.get("hooks").and_then(Value::as_array).into_iter().flatten() {
+                    if let Some(c) = hook.get("command").and_then(Value::as_str).filter(|c| install::is_ours(c)) {
+                        commands.push((format!("hooks.{event}"), install::program_of(c)));
                     }
                 }
             }

@@ -99,13 +99,15 @@ pub fn find(args: &Value) -> Result<Value, String> {
     let mut render = |i: usize| -> Item {
         let hit = &hits[i];
         let mut item = describe(conn, hit, &slot_rows, i + 1, more);
-        if more && hit.kind == "unit" && excerpts < EXCERPTS_PER_CALL {
-            if let Some(ex) = excerpter.excerpt(conn, &found, hit, EXCERPT_LINES) {
-                excerpts += 1;
-                let line = serde_json::to_string(&ex).unwrap_or_default();
-                item.text.push_str(&format!("   {line}\n"));
-                item.data["excerpt"] = serde_json::to_value(&ex).unwrap_or(Value::Null);
-            }
+        if more
+            && hit.kind == "unit"
+            && excerpts < EXCERPTS_PER_CALL
+            && let Some(ex) = excerpter.excerpt(conn, &found, hit, EXCERPT_LINES)
+        {
+            excerpts += 1;
+            let line = serde_json::to_string(&ex).unwrap_or_default();
+            item.text.push_str(&format!("   {line}\n"));
+            item.data["excerpt"] = serde_json::to_value(&ex).unwrap_or(Value::Null);
         }
         item
     };
@@ -679,10 +681,10 @@ pub fn status(args: &Value) -> Result<Value, String> {
         .iter()
         .filter(|c| corpus.as_deref().is_none_or(|k| c.name == k || c.id.to_string() == k))
         .collect();
-    if let Some(key) = corpus.as_deref() {
-        if chosen.is_empty() {
-            return Err(format!("no corpus named {key}; call slot_status without arguments to list them"));
-        }
+    if let Some(key) = corpus.as_deref()
+        && chosen.is_empty()
+    {
+        return Err(format!("no corpus named {key}; call slot_status without arguments to list them"));
     }
     let count = |sql: &str, id: i64| -> i64 { conn.query_row(sql, params![id], |r| r.get(0)).unwrap_or(0) };
     let mut corpora = Vec::new();

@@ -369,12 +369,14 @@ pub fn tokenize(language: &str, text: &str) -> Vec<Token> {
                 continue;
             }
         }
-        if f == Family::Js && c == b'/' && regex_allowed(out.last()) {
-            if let Some(end) = skip_regex(b, i) {
-                push(&mut out, "$str", start, end);
-                i = end;
-                continue;
-            }
+        if f == Family::Js
+            && c == b'/'
+            && regex_allowed(out.last())
+            && let Some(end) = skip_regex(b, i)
+        {
+            push(&mut out, "$str", start, end);
+            i = end;
+            continue;
         }
         if c == b'"' || (c == b'\'' && f != Family::Rs) || (c == b'`' && f == Family::Js) {
             let triple = f == Family::Py && i + 2 < n && b[i + 1] == c && b[i + 2] == c;
@@ -450,12 +452,13 @@ pub fn tokenize(language: &str, text: &str) -> Vec<Token> {
                     i = j;
                     continue;
                 }
-                if matches!(word.as_str(), "r" | "br" | "cr") && (next == b'"' || next == b'#') {
-                    if let Some(end) = skip_raw(b, j) {
-                        i = end;
-                        push(&mut out, "$str", start, i);
-                        continue;
-                    }
+                if matches!(word.as_str(), "r" | "br" | "cr")
+                    && (next == b'"' || next == b'#')
+                    && let Some(end) = skip_raw(b, j)
+                {
+                    i = end;
+                    push(&mut out, "$str", start, i);
+                    continue;
                 }
             }
             i = j;
@@ -913,7 +916,7 @@ fn link_all(conn: &Connection) -> crate::Result<LinkStats> {
         classes.sort_by(|a, b| a.0.cmp(b.0));
         let mut sigs: Vec<(Vec<u32>, Vec<u64>)> = Vec::with_capacity(classes.len());
         for (_, members) in &classes {
-            sigs.push(load_signature(&tx, &occs[members[0]])?);
+            sigs.push(load_signature(tx, &occs[members[0]])?);
         }
         let mut buckets: HashMap<(usize, u64), Vec<u32>> = HashMap::new();
         for (ci, (mh, _)) in sigs.iter().enumerate() {

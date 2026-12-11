@@ -99,10 +99,10 @@ pub fn run(args: &[String]) -> ExitCode {
 
 fn list(args: &[String]) -> ExitCode {
     let status = option(args, "--status");
-    if let Some(s) = &status {
-        if !manifest::STATUSES.contains(&s.as_str()) {
-            return fail(&format!("--status must be one of {}", manifest::STATUSES.join(" | ")));
-        }
+    if let Some(s) = &status
+        && !manifest::STATUSES.contains(&s.as_str())
+    {
+        return fail(&format!("--status must be one of {}", manifest::STATUSES.join(" | ")));
     }
     let store = match open() {
         Ok(store) => store,
@@ -125,7 +125,7 @@ fn list(args: &[String]) -> ExitCode {
         return ExitCode::SUCCESS;
     }
     let width = rows.iter().map(|r| r.id.len()).max().unwrap_or(2).max(2);
-    println!("{:<width$}  {:<10}  {:<8}  {:>5}  {:>6}  {}", "id", "status", "version", "files", "copies", "title");
+    println!("{:<width$}  {:<10}  {:<8}  {:>5}  {:>6}  title", "id", "status", "version", "files", "copies");
     for row in &rows {
         let m = &row.manifest;
         let files = m.get("files").and_then(Value::as_array).map(Vec::len).unwrap_or(0);

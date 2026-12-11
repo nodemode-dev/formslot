@@ -26,7 +26,7 @@ pub fn encode(kind: &str, print: &str, offset: usize) -> String {
 
 pub fn decode(cursor: &str, kind: &str, print: &str) -> Result<usize, String> {
     let wrong = || "The cursor is not valid for this call. Call again without a cursor.".to_string();
-    if cursor.len() % 2 != 0 || !cursor.bytes().all(|b| b.is_ascii_hexdigit()) {
+    if !cursor.len().is_multiple_of(2) || !cursor.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err(wrong());
     }
     let bytes: Vec<u8> = (0..cursor.len())

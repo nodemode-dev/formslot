@@ -177,7 +177,7 @@ fn read_request(stream: &TcpStream) -> std::result::Result<Head, Reply> {
     let mut used = 0;
     arm(&reader, Instant::now() + FIRST_BYTE)?;
     match reader.fill_buf() {
-        Ok(buffered) if buffered.is_empty() => return Err(bad()),
+        Ok([]) => return Err(bad()),
         Ok(_) => {}
         Err(e) => return Err(io_reply(&e)),
     }

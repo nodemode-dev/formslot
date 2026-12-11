@@ -214,8 +214,7 @@ fn print_related(conn: &Connection, scope: &str, limit: usize) -> Result<usize, 
             .then(rx.a.3.cmp(&ry.a.3))
     });
     let mut current: Option<&str> = None;
-    let mut printed = 0usize;
-    for i in order {
+    for (printed, i) in order.into_iter().enumerate() {
         if limit != 0 && printed >= limit {
             break;
         }
@@ -228,7 +227,6 @@ fn print_related(conn: &Connection, scope: &str, limit: usize) -> Result<usize, 
             "R {} {:.2}  {}:{}-{} {}  <->  {}:{}-{} {}",
             row.reason, row.score, row.a.1, row.a.3, row.a.4, row.a.2, row.b.1, row.b.3, row.b.4, row.b.2
         );
-        printed += 1;
     }
     Ok(total)
 }
@@ -345,14 +343,12 @@ pub fn drift(args: &[String]) -> ExitCode {
         println!("  {state}: {count}");
     }
     println!();
-    let mut printed = 0usize;
-    for row in rows.iter().filter(|r| all || r.state != "identical") {
+    for (printed, row) in rows.iter().filter(|r| all || r.state != "identical").enumerate() {
         if limit != 0 && printed >= limit {
             println!("(more rows hidden; raise --limit)");
             break;
         }
         print_drift(row);
-        printed += 1;
     }
     ExitCode::SUCCESS
 }

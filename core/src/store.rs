@@ -27,10 +27,10 @@ fn sql_err(e: rusqlite::Error) -> String {
 }
 
 fn prepare_file(path: &Path) -> Result<(), String> {
-    if let Some(parent) = path.parent() {
-        if !parent.as_os_str().is_empty() {
-            std::fs::create_dir_all(parent).map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
-        }
+    if let Some(parent) = path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(parent).map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
     }
     let mut options = std::fs::OpenOptions::new();
     options.create(true).append(true);
@@ -83,7 +83,7 @@ impl Store {
     }
 
     pub fn schema_version(&self) -> crate::Result<i64> {
-        self.conn.query_row("PRAGMA user_version", [], |r| r.get(0)).map_err(|e| sql_err(e).into())
+        self.conn.query_row("PRAGMA user_version", [], |r| r.get(0)).map_err(sql_err)
     }
 
     pub fn conn(&self) -> &Connection {

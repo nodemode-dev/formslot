@@ -626,12 +626,7 @@ struct Walk {
 impl Walk {
     fn open(path: &str, head: &str) -> crate::Result<Walk> {
         let repo = Repo::open(Path::new(path))?;
-        let files = repo
-            .ls_tree(head)?
-            .into_iter()
-            .filter(|e| (e.size as u64) <= BLOB_CAP)
-            .map(|e| (e.path, e.oid))
-            .collect();
+        let files = repo.ls_tree(head)?.into_iter().filter(|e| e.size <= BLOB_CAP).map(|e| (e.path, e.oid)).collect();
         let blobs = repo.blob_reader()?;
         Ok(Walk { files, blobs: Some(blobs), cache: HashMap::new() })
     }
@@ -681,18 +676,19 @@ fn run_baseline(store: &Store, gold: &[Gold], targets: &[Target], ks: &[usize]) 
         let started = Instant::now();
         let mut ranked: Option<Vec<(String, usize)>> = None;
         let mut sizes: Option<Vec<usize>> = None;
-        if rg.is_some() && tree_clean(&target.path, &target.head) {
-            if let Some(counts) = rg_counts(&target.path, &terms) {
-                let top = rank_files(counts);
-                sizes = Some(
-                    top.iter()
-                        .take(BASELINE_READ)
-                        .map(|(p, _)| std::fs::metadata(Path::new(&target.path).join(p)).map(|m| m.len() as usize).unwrap_or(0))
-                        .collect(),
-                );
-                ranked = Some(top);
-                used_rg = true;
-            }
+        if rg.is_some()
+            && tree_clean(&target.path, &target.head)
+            && let Some(counts) = rg_counts(&target.path, &terms)
+        {
+            let top = rank_files(counts);
+            sizes = Some(
+                top.iter()
+                    .take(BASELINE_READ)
+                    .map(|(p, _)| std::fs::metadata(Path::new(&target.path).join(p)).map(|m| m.len() as usize).unwrap_or(0))
+                    .collect(),
+            );
+            ranked = Some(top);
+            used_rg = true;
         }
         let (top, sizes) = match (ranked, sizes) {
             (Some(r), Some(s)) => (r, s),

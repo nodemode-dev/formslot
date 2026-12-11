@@ -236,7 +236,7 @@ fn extension(path: &str) -> Option<String> {
 fn has_segment(path: &str, segment: &str) -> bool {
     let mut parts: Vec<&str> = path.split('/').collect();
     parts.pop();
-    parts.iter().any(|p| *p == segment)
+    parts.contains(&segment)
 }
 
 fn matches(rule: &Rule, path: &str, ctx: &Context) -> bool {

@@ -141,12 +141,12 @@ fn find(conn: &Connection, key: &str) -> crate::Result<Corpus> {
             return Ok(found);
         }
     }
-    Err(format!("no corpus named {key}").into())
+    Err(format!("no corpus named {key}"))
 }
 
 fn find_by_path(conn: &Connection, path: &str) -> crate::Result<Option<Corpus>> {
     let query = format!("SELECT {CORPUS_COLUMNS} FROM corpus WHERE path = ?1");
-    Ok(conn.query_row(&query, params![path], corpus_from_row).optional().map_err(sql)?)
+    conn.query_row(&query, params![path], corpus_from_row).optional().map_err(sql)
 }
 
 fn name_taken(conn: &Connection, name: &str) -> crate::Result<bool> {
@@ -170,13 +170,13 @@ pub fn add_named(store: &mut Store, path: &Path, rev: &str, explicit: Option<&st
     }
     let name = match &existing {
         Some(c) => {
-            if let Some(wanted) = explicit {
-                if wanted != c.name {
-                    return Err(format!(
-                        "{top} is already the corpus {}; to name it {wanted} run: formslot corpus rename {} {wanted}",
-                        c.name, c.name
-                    ));
-                }
+            if let Some(wanted) = explicit
+                && wanted != c.name
+            {
+                return Err(format!(
+                    "{top} is already the corpus {}; to name it {wanted} run: formslot corpus rename {} {wanted}",
+                    c.name, c.name
+                ));
             }
             c.name.clone()
         }
@@ -219,7 +219,7 @@ fn check_name(name: &str) -> crate::Result<()> {
 
 fn find_by_name(conn: &Connection, name: &str) -> crate::Result<Option<Corpus>> {
     let query = format!("SELECT {CORPUS_COLUMNS} FROM corpus WHERE name = ?1");
-    Ok(conn.query_row(&query, params![name], corpus_from_row).optional().map_err(sql)?)
+    conn.query_row(&query, params![name], corpus_from_row).optional().map_err(sql)
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -252,19 +252,19 @@ pub fn rename(store: &mut Store, old: &str, new: &str) -> crate::Result<Renamed>
     for (id, text) in rows {
         let Ok(mut value) = serde_json::from_str::<serde_json::Value>(&text) else { continue };
         let mut hit = false;
-        if let Some(origin) = value.get_mut("origin").and_then(|o| o.as_object_mut()) {
-            if origin.get("repo").and_then(|v| v.as_str()) == Some(found.name.as_str()) {
-                origin.insert("repo".into(), serde_json::Value::String(new.to_string()));
-                hit = true;
-            }
+        if let Some(origin) = value.get_mut("origin").and_then(|o| o.as_object_mut())
+            && origin.get("repo").and_then(|v| v.as_str()) == Some(found.name.as_str())
+        {
+            origin.insert("repo".into(), serde_json::Value::String(new.to_string()));
+            hit = true;
         }
         if let Some(copies) = value.get_mut("copies").and_then(|c| c.as_array_mut()) {
             for copy in copies {
-                if let Some(map) = copy.as_object_mut() {
-                    if map.get("repo").and_then(|v| v.as_str()) == Some(found.name.as_str()) {
-                        map.insert("repo".into(), serde_json::Value::String(new.to_string()));
-                        hit = true;
-                    }
+                if let Some(map) = copy.as_object_mut()
+                    && map.get("repo").and_then(|v| v.as_str()) == Some(found.name.as_str())
+                {
+                    map.insert("repo".into(), serde_json::Value::String(new.to_string()));
+                    hit = true;
                 }
             }
         }
@@ -289,10 +289,10 @@ pub fn relocate(store: &mut Store, name: &str, path: &Path) -> crate::Result<Cor
     let found = find(store.conn(), name)?;
     let repo = Repo::open(path)?;
     let top = repo.toplevel().to_string_lossy().to_string();
-    if let Some(other) = find_by_path(store.conn(), &top)? {
-        if other.id != found.id {
-            return Err(format!("{top} is already the corpus {}", other.name));
-        }
+    if let Some(other) = find_by_path(store.conn(), &top)?
+        && other.id != found.id
+    {
+        return Err(format!("{top} is already the corpus {}", other.name));
     }
     let format = repo.object_format()?;
     if format != found.object_format {
@@ -404,10 +404,10 @@ pub fn stats(store: &Store, name: &str) -> crate::Result<Stats> {
 }
 
 pub fn files(store: &Store, name: &str, role: Option<&str>, language: Option<&str>) -> crate::Result<Vec<FileRow>> {
-    if let Some(text) = role {
-        if Role::parse(text).is_none() {
-            return Err(format!("unknown role {text}").into());
-        }
+    if let Some(text) = role
+        && Role::parse(text).is_none()
+    {
+        return Err(format!("unknown role {text}"));
     }
     let conn = store.conn();
     let corpus = find(conn, name)?;
@@ -669,28 +669,28 @@ fn index(store: &mut Store, repo: &Repo, name: &str, existing: Option<Corpus>, r
     let mut counters = Counters::default();
     let mut reader = repo.blob_reader()?;
     for entry in &listing {
-        if let Some(set) = &touched {
-            if !set.contains(&entry.path) {
-                if select::skip_read(&entry.path, &ctx) || entry.size > MAX_READ {
-                    counters.skipped += 1;
-                    continue;
-                }
-                let stored: bool = tx
-                    .query_row(
-                        "SELECT EXISTS(SELECT 1 FROM blob WHERE object_format = ?1 AND oid = ?2 AND (is_binary = 1 OR (facts >= ?3 AND (facts_family IS NOT NULL OR ?4 = 0))))",
-                        params![
-                            format,
-                            entry.oid,
-                            facts::VERSION,
-                            crate::symbols::family(select::language(&entry.path)).is_some()
-                        ],
-                        |row| row.get(0),
-                    )
-                    .map_err(sql)?;
-                if stored {
-                    counters.reused += 1;
-                    continue;
-                }
+        if let Some(set) = &touched
+            && !set.contains(&entry.path)
+        {
+            if select::skip_read(&entry.path, &ctx) || entry.size > MAX_READ {
+                counters.skipped += 1;
+                continue;
+            }
+            let stored: bool = tx
+                .query_row(
+                    "SELECT EXISTS(SELECT 1 FROM blob WHERE object_format = ?1 AND oid = ?2 AND (is_binary = 1 OR (facts >= ?3 AND (facts_family IS NOT NULL OR ?4 = 0))))",
+                    params![
+                        format,
+                        entry.oid,
+                        facts::VERSION,
+                        crate::symbols::family(select::language(&entry.path)).is_some()
+                    ],
+                    |row| row.get(0),
+                )
+                .map_err(sql)?;
+            if stored {
+                counters.reused += 1;
+                continue;
             }
         }
         process_entry(&tx, &mut reader, entry, &ctx, &format, corpus_id, &commit, &mut counters)?;

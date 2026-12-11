@@ -108,12 +108,11 @@ fn save(session: &str, state: &State) {
     let _ = std::fs::create_dir_all(state_dir());
     let nanos = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     let temp = path.with_extension(format!("tmp-{}-{nanos}", std::process::id()));
-    if let Ok(text) = serde_json::to_string(state) {
-        if std::fs::write(&temp, text).is_ok() {
-            if std::fs::rename(&temp, &path).is_err() {
-                let _ = std::fs::remove_file(&temp);
-            }
-        }
+    if let Ok(text) = serde_json::to_string(state)
+        && std::fs::write(&temp, text).is_ok()
+        && std::fs::rename(&temp, &path).is_err()
+    {
+        let _ = std::fs::remove_file(&temp);
     }
 }
 
@@ -121,10 +120,10 @@ struct Guard(Option<(PathBuf, String)>);
 
 impl Drop for Guard {
     fn drop(&mut self) {
-        if let Some((path, nonce)) = self.0.take() {
-            if std::fs::read_to_string(&path).is_ok_and(|held| held == nonce) {
-                let _ = std::fs::remove_file(path);
-            }
+        if let Some((path, nonce)) = self.0.take()
+            && std::fs::read_to_string(&path).is_ok_and(|held| held == nonce)
+        {
+            let _ = std::fs::remove_file(path);
         }
     }
 }

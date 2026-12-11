@@ -344,10 +344,10 @@ fn term_of(word: &str) -> Option<String> {
 pub fn terms_of(text: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for w in split_words(text) {
-        if let Some(t) = term_of(&w) {
-            if !out.contains(&t) {
-                out.push(t);
-            }
+        if let Some(t) = term_of(&w)
+            && !out.contains(&t)
+        {
+            out.push(t);
         }
     }
     out

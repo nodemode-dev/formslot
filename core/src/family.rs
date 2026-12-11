@@ -35,10 +35,10 @@ pub fn load_family_json(path: &Path) -> crate::Result<Vec<FamilyApp>> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
     let file: FamilyFile = serde_json::from_str(&text).map_err(|e| format!("{} is not a family list: {e}", path.display()))?;
     if file.format != FAMILY_FORMAT {
-        return Err(format!("unexpected family format {}", file.format).into());
+        return Err(format!("unexpected family format {}", file.format));
     }
     if file.format_version != FAMILY_FORMAT_VERSION {
-        return Err(format!("unsupported family format_version {}", file.format_version).into());
+        return Err(format!("unsupported family format_version {}", file.format_version));
     }
     let mut apps = file.apps;
     apps.sort_by(|a, b| a.id.cmp(&b.id));
