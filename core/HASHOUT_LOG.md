@@ -1455,3 +1455,11 @@ formslot has no copy of the family's `agent_lookup.py`; `binres` and the install
 - logged: v0.19.0 · 2026-12-11
 
 On Windows, `binres::find` can return a `.cmd` or `.bat` (an npm install of `claude` is `claude.cmd`), and Rust starts such a file through cmd.exe, which reads `& | < > ^ ( ) ! %` and quotes in its own way. `start` is the Rust form of the family finder's `start_argv` (1.2.0): a program that is not a batch file starts directly; an npm, pnpm or bun shim starts as the node or bun script (or the .exe) it names, with no command interpreter; any other batch file starts only when every word passes `cmd_safe`, after words with a space are given by their short (8.3) name (`GetShortPathNameW` from kernel32, no new dependency). A refusal names `FORMSLOT_<NAME>_BIN` so the person can point at the .exe. `eval --arm model` builds its words as a list and starts `claude` through it; its prompt already goes on standard input and it passes no system note or inline settings, so nothing else moves to a file. The arm itself still refuses Windows (see "the model arm refuses on Windows"); this keeps the start safe if that changes. Checked: `binres.rs` alone in a scratch crate with clippy for `x86_64-pc-windows-gnu` and Linux, and the shim reader on a copy of npm's `claude.cmd`. Not run on Windows.
+
+### core/src/hygiene.rs, core/src/eval.rs, core/src/dense/fetch.rs · found programs start through binres::start
+
+- refers-to: core/src/hygiene.rs :: scan_with_gitleaks; core/src/eval.rs :: ripgrep_version, rg_counts; core/src/dense/fetch.rs :: fetch
+- kind: rationale
+- logged: v0.19.0 · 2026-12-11
+
+`gitleaks`, `rg` and `curl` are found the same way as `claude` (override, data folder `bin`, PATH), so a `.cmd` or `.bat` wrapper there met the same cmd.exe parsing: the scanned folder's path, the search terms of the baseline arm and the download path. Each now starts through `binres::start` with every word in its list, so the check sees all of them. `start` takes `OsStr` words, and only the batch-file route on Windows needs them as text, so a Unix path that is not UTF-8 still reaches the program unchanged. A refusal is an error where the caller had one (`gitleaks failed`, the download) and "not available" for ripgrep, as a missing `rg` was.

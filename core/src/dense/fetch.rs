@@ -1,7 +1,7 @@
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 use sha2::{Digest, Sha256};
 
@@ -110,11 +110,10 @@ pub fn download() -> crate::Result<Vec<String>> {
         }
         let partial = dir.join(format!("{}.part", part.file));
         let _ = fs::remove_file(&partial);
-        let status = Command::new(crate::binres::command("curl"))
-            .args(["--fail", "--location", "--proto", "=https", "--tlsv1.2", "--silent", "--show-error", "--progress-bar"])
-            .arg("--output")
-            .arg(&partial)
-            .arg(url(part))
+        let address = url(part);
+        let mut words: Vec<&std::ffi::OsStr> = ["--fail", "--location", "--proto", "=https", "--tlsv1.2", "--silent", "--show-error", "--progress-bar", "--output"].map(std::ffi::OsStr::new).to_vec();
+        words.extend([partial.as_os_str(), std::ffi::OsStr::new(&address)]);
+        let status = crate::binres::start("curl", &crate::binres::command("curl"), &words)?
             .stdin(Stdio::null())
             .status()
             .map_err(|e| format!("cannot run curl ({e}); download {} yourself into {} and run the command again", url(part), dir.display()))?;

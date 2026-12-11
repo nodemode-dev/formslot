@@ -1,4 +1,5 @@
 use std::env;
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
@@ -254,7 +255,7 @@ pub fn short_name(path: &str) -> String {
     path.to_string()
 }
 
-pub fn start(name: &str, exe: &Path, args: &[String]) -> crate::Result<Command> {
+pub fn start<S: AsRef<OsStr>>(name: &str, exe: &Path, args: &[S]) -> crate::Result<Command> {
     if !cfg!(windows) || !batch_file(exe) {
         let mut started = Command::new(exe);
         started.args(args);
@@ -265,7 +266,11 @@ pub fn start(name: &str, exe: &Path, args: &[String]) -> crate::Result<Command> 
         started.args(&direct[1..]).args(args);
         return Ok(started);
     }
-    let mut words: Vec<String> = std::iter::once(exe.to_string_lossy().into_owned()).chain(args.iter().cloned()).collect();
+    let mut words: Vec<String> = Vec::with_capacity(args.len() + 1);
+    for word in std::iter::once(exe.as_os_str()).chain(args.iter().map(AsRef::as_ref)) {
+        let text = word.to_str().ok_or_else(|| format!("A word for this program is not valid text, and Windows would start it through the command interpreter (cmd.exe). Set {} to the program's .exe", env_name(name)))?;
+        words.push(text.to_string());
+    }
     if let Err(refused) = cmd_safe(&words, name) {
         let shorter: Vec<String> = words.iter().map(|w| if needs_quotes(w) { short_name(w) } else { w.clone() }).collect();
         if shorter == words {

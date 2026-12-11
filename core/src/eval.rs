@@ -582,7 +582,7 @@ fn run_dense(store: &mut Store, gold: &[Gold], targets: &[Target], ks: &[usize])
 }
 
 fn ripgrep_version() -> Option<String> {
-    let out = Command::new(crate::binres::command("rg")).arg("--version").output().ok()?;
+    let out = crate::binres::start("rg", &crate::binres::command("rg"), &["--version"]).ok()?.output().ok()?;
     if !out.status.success() {
         return None;
     }
@@ -618,13 +618,13 @@ fn rank_files(mut counts: Vec<(String, usize)>) -> Vec<(String, usize)> {
 }
 
 fn rg_counts(root: &str, terms: &[String]) -> Option<Vec<(String, usize)>> {
-    let mut cmd = Command::new(crate::binres::command("rg"));
-    cmd.current_dir(root).args(["--no-messages", "--count", "--ignore-case", "--fixed-strings"]);
+    let mut words: Vec<&str> = vec!["--no-messages", "--count", "--ignore-case", "--fixed-strings"];
     for term in terms {
-        cmd.arg("-e").arg(term);
+        words.extend(["-e", term.as_str()]);
     }
-    cmd.arg("--").arg(".");
-    let out = cmd.output().ok()?;
+    words.extend(["--", "."]);
+    let mut cmd = crate::binres::start("rg", &crate::binres::command("rg"), &words).ok()?;
+    let out = cmd.current_dir(root).output().ok()?;
     if !out.status.success() && out.status.code() != Some(1) {
         return None;
     }
