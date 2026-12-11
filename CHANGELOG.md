@@ -2,6 +2,11 @@
 
 Versions are written `vX.Y.Z` with dots. Dates are US Eastern. Each section is written from `git log`; the reasons behind a change are in the `HASHOUT_LOG.md` beside the code. This file starts at 0.16.0; earlier versions are in the git history.
 
+## 0.19.1 · 2026-12-11
+
+- For contributors: `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` both pass, and CI now runs them. A `rustfmt.toml` follows the code's own width (140 columns, imports in written order); `cargo fmt` wrote the remaining places in one commit of its own. The clippy errors on Rust 1.97 were fixed site by site with no change in behaviour; three functions with eight or nine arguments keep them under a function-level allow.
+- Nothing changes in the program itself.
+
 ## 0.19.0 · 2026-12-11
 
 - Grok Build is the fifth agent program. `formslot connect grok [<repo>]` adds the formslot MCP server to the project's `.mcp.json`, the file Grok Build reads in Claude Code's format; a project already connected with `formslot install` works in Grok Build as it is, and `connect grok --remove` disconnects it for both. `--user` writes `~/.grok/config.toml` instead, changing nothing else in it.
