@@ -109,8 +109,7 @@ pub fn save(store: &mut Store, value: &Value, action: &str, actor: &str, note: &
         params![id, status, version, text, hash, now],
     )
     .map_err(sql)?;
-    tx.execute("UPDATE slot_file SET current = 0 WHERE slot_id = ?1", params![id])
-        .map_err(sql)?;
+    tx.execute("UPDATE slot_file SET current = 0 WHERE slot_id = ?1", params![id]).map_err(sql)?;
     for file in manifest::files_of(value) {
         tx.execute(
             "INSERT INTO slot_file (slot_id, path, sha256, current) VALUES (?1, ?2, ?3, 1) \
@@ -148,7 +147,9 @@ pub fn confirm(store: &mut Store, id: &str) -> crate::Result<SlotRow> {
     let pairs: Vec<(String, String)> = files.iter().map(|f| (f.path.clone(), f.sha256.clone())).collect();
     let recorded = manifest::text_at(&row.manifest, &["contentHash"]).unwrap_or("");
     if files.is_empty() || files.iter().any(|f| f.sha256.is_empty()) || recorded != manifest::content_hash(&pairs) {
-        return Err(format!("{id} has no hashes computed from its origin; run slot refresh {id} --corpus <origin> first"));
+        return Err(format!(
+            "{id} has no hashes computed from its origin; run slot refresh {id} --corpus <origin> first"
+        ));
     }
     let mut value = row.manifest.clone();
     set_status(&mut value, "canonical", None);

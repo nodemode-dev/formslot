@@ -41,16 +41,13 @@ fn unwrap_statement(node: Node) -> Node {
 }
 
 fn strip_quotes(text: &str) -> String {
-    text.trim_matches(|c| c == '"' || c == '\'' || c == '`')
-        .to_string()
+    text.trim_matches(|c| c == '"' || c == '\'' || c == '`').to_string()
 }
 
 fn export(cx: &mut Cx, node: Node, listed: &mut HashSet<String>) {
     let source = node.child_by_field_name("source");
     let mut cursor = node.walk();
-    let clause = node
-        .named_children(&mut cursor)
-        .find(|c| c.kind() == "export_clause");
+    let clause = node.named_children(&mut cursor).find(|c| c.kind() == "export_clause");
     let mut names = Vec::new();
     if let Some(clause) = clause {
         let mut inner = clause.walk();
@@ -190,10 +187,7 @@ fn qualify(cx: &Cx, parent: Option<usize>, name: &str) -> String {
 
 fn variables(cx: &mut Cx, outer: Node, decl: Node, exported: bool, parent: Option<usize>) {
     let mut cursor = decl.walk();
-    let declarators: Vec<Node> = decl
-        .named_children(&mut cursor)
-        .filter(|c| c.kind() == "variable_declarator")
-        .collect();
+    let declarators: Vec<Node> = decl.named_children(&mut cursor).filter(|c| c.kind() == "variable_declarator").collect();
     for (index, declarator) in declarators.into_iter().enumerate() {
         let Some(name_node) = declarator.child_by_field_name("name") else {
             continue;
@@ -206,12 +200,7 @@ fn variables(cx: &mut Cx, outer: Node, decl: Node, exported: bool, parent: Optio
         let qualified = qualify(cx, parent, &name);
         let value = declarator.child_by_field_name("value");
         match value {
-            Some(v)
-                if matches!(
-                    v.kind(),
-                    "arrow_function" | "function_expression" | "function" | "generator_function"
-                ) =>
-            {
+            Some(v) if matches!(v.kind(), "arrow_function" | "function_expression" | "function" | "generator_function") => {
                 cx.unit("function", &name, &qualified, span, v.child_by_field_name("body"), exported, parent);
             }
             Some(v) if exported => {
@@ -264,10 +253,7 @@ fn references(cx: &mut Cx, root: Node) {
             }
         }
         "type_identifier" => {
-            let is_name = node
-                .parent()
-                .and_then(|p| p.child_by_field_name("name"))
-                .is_some_and(|n| n.id() == node.id());
+            let is_name = node.parent().and_then(|p| p.child_by_field_name("name")).is_some_and(|n| n.id() == node.id());
             if !is_name {
                 let name = cx.text(node).to_string();
                 cx.reference(&name, "type", line_of(node));

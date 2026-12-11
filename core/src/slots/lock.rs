@@ -51,8 +51,7 @@ pub fn read(repo: &Path) -> crate::Result<Option<Lock>> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(format!("cannot read {}: {e}", path.display())),
     };
-    let lock: Lock =
-        serde_json::from_str(&text).map_err(|e| format!("{} is not a valid lockfile: {e}", path.display()))?;
+    let lock: Lock = serde_json::from_str(&text).map_err(|e| format!("{} is not a valid lockfile: {e}", path.display()))?;
     if lock.schema_version > SCHEMA_VERSION {
         return Err(format!(
             "{} has schemaVersion {}, newer than this build understands ({SCHEMA_VERSION})",

@@ -25,42 +25,18 @@ const HEADER_LINES: usize = 30;
 const TEXT_WINDOW: usize = 3000;
 
 const LICENCE_TABLE: &[(&str, &[&str])] = &[
-    (
-        "AGPL-3.0",
-        &["gnu affero general public license", "version 3"],
-    ),
-    (
-        "LGPL-3.0",
-        &["gnu lesser general public license", "version 3"],
-    ),
-    (
-        "LGPL-2.1",
-        &["gnu lesser general public license", "version 2.1"],
-    ),
+    ("AGPL-3.0", &["gnu affero general public license", "version 3"]),
+    ("LGPL-3.0", &["gnu lesser general public license", "version 3"]),
+    ("LGPL-2.1", &["gnu lesser general public license", "version 2.1"]),
     ("GPL-3.0", &["gnu general public license", "version 3"]),
     ("GPL-2.0", &["gnu general public license", "version 2"]),
     ("Apache-2.0", &["apache license", "version 2.0"]),
     ("MPL-2.0", &["mozilla public license", "2.0"]),
-    (
-        "BSD-3-Clause",
-        &[
-            "redistribution and use in source and binary forms",
-            "neither the name",
-        ],
-    ),
-    (
-        "BSD-2-Clause",
-        &["redistribution and use in source and binary forms"],
-    ),
+    ("BSD-3-Clause", &["redistribution and use in source and binary forms", "neither the name"]),
+    ("BSD-2-Clause", &["redistribution and use in source and binary forms"]),
     ("MIT", &["permission is hereby granted, free of charge"]),
-    (
-        "ISC",
-        &["permission to use, copy, modify, and/or distribute this software"],
-    ),
-    (
-        "Unlicense",
-        &["free and unencumbered software released into the public domain"],
-    ),
+    ("ISC", &["permission to use, copy, modify, and/or distribute this software"]),
+    ("Unlicense", &["free and unencumbered software released into the public domain"]),
     ("CC0-1.0", &["cc0 1.0 universal"]),
 ];
 
@@ -81,15 +57,15 @@ impl Licence {
 
 fn header_regex() -> &'static Regex {
     static CELL: OnceLock<Regex> = OnceLock::new();
-    CELL.get_or_init(|| Regex::new(r"(?m)^\s*(?://|#|/\*|\*|<!--|--|;)?\s*SPDX-License-Identifier:\s*([A-Za-z0-9.+()\- ]+?)\s*(?:\*/|-->)?\s*$").expect("header regex"))
+    CELL.get_or_init(|| {
+        Regex::new(r"(?m)^\s*(?://|#|/\*|\*|<!--|--|;)?\s*SPDX-License-Identifier:\s*([A-Za-z0-9.+()\- ]+?)\s*(?:\*/|-->)?\s*$")
+            .expect("header regex")
+    })
 }
 
 fn toml_licence_regex() -> &'static Regex {
     static CELL: OnceLock<Regex> = OnceLock::new();
-    CELL.get_or_init(|| {
-        Regex::new(r#"(?m)^\s*license\s*=\s*(?:"([^"]+)"|\{\s*text\s*=\s*"([^"]+)")"#)
-            .expect("manifest regex")
-    })
+    CELL.get_or_init(|| Regex::new(r#"(?m)^\s*license\s*=\s*(?:"([^"]+)"|\{\s*text\s*=\s*"([^"]+)")"#).expect("manifest regex"))
 }
 
 pub fn file_name(path: &str) -> &str {
@@ -116,9 +92,7 @@ pub fn header_spdx(text: &str) -> Option<String> {
     for line in text.lines().take(HEADER_LINES) {
         if let Some(found) = header_regex().captures(line) {
             let raw = found.get(1)?.as_str();
-            let cleaned = raw
-                .trim()
-                .trim_end_matches(|c: char| matches!(c, '*' | '/' | '>' | '-' | '#' | '}' | ' '));
+            let cleaned = raw.trim().trim_end_matches(|c: char| matches!(c, '*' | '/' | '>' | '-' | '#' | '}' | ' '));
             if !cleaned.is_empty() {
                 return Some(cleaned.to_string());
             }
@@ -143,12 +117,8 @@ pub fn manifest_spdx(path: &str, text: &str) -> Option<String> {
         "package.json" => {
             let value: serde_json::Value = serde_json::from_str(text).ok()?;
             match value.get("license")? {
-                serde_json::Value::String(s) if !s.trim().is_empty() => {
-                    Some(s.trim().to_string())
-                }
-                serde_json::Value::Object(o) => {
-                    o.get("type")?.as_str().map(|s| s.trim().to_string())
-                }
+                serde_json::Value::String(s) if !s.trim().is_empty() => Some(s.trim().to_string()),
+                serde_json::Value::Object(o) => o.get("type")?.as_str().map(|s| s.trim().to_string()),
                 _ => None,
             }
         }
@@ -173,15 +143,11 @@ impl Index {
     }
 
     pub fn add_licence_file(&mut self, path: &str, spdx: &str) {
-        self.files
-            .entry(dir_of(path).to_string())
-            .or_insert_with(|| spdx.to_string());
+        self.files.entry(dir_of(path).to_string()).or_insert_with(|| spdx.to_string());
     }
 
     pub fn add_manifest(&mut self, path: &str, spdx: &str) {
-        self.manifests
-            .entry(dir_of(path).to_string())
-            .or_insert_with(|| spdx.to_string());
+        self.manifests.entry(dir_of(path).to_string()).or_insert_with(|| spdx.to_string());
     }
 
     fn nearest<'a>(map: &'a HashMap<String, String>, path: &str) -> Option<&'a String> {
@@ -199,22 +165,13 @@ impl Index {
 
     pub fn resolve(&self, path: &str, header: Option<&str>) -> Licence {
         if let Some(spdx) = header {
-            return Licence {
-                spdx: spdx.to_string(),
-                source: SOURCE_HEADER,
-            };
+            return Licence { spdx: spdx.to_string(), source: SOURCE_HEADER };
         }
         if let Some(spdx) = Index::nearest(&self.files, path) {
-            return Licence {
-                spdx: spdx.clone(),
-                source: SOURCE_LICENCE_FILE,
-            };
+            return Licence { spdx: spdx.clone(), source: SOURCE_LICENCE_FILE };
         }
         if let Some(spdx) = Index::nearest(&self.manifests, path) {
-            return Licence {
-                spdx: spdx.clone(),
-                source: SOURCE_MANIFEST,
-            };
+            return Licence { spdx: spdx.clone(), source: SOURCE_MANIFEST };
         }
         Licence::unknown()
     }

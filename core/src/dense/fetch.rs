@@ -30,10 +30,7 @@ pub const PARTS: [Part; 2] = [
 ];
 
 pub fn url(part: &Part) -> String {
-    format!(
-        "https://huggingface.co/Alibaba-NLP/{MODEL}/resolve/{MODEL_REVISION}/{}",
-        part.remote
-    )
+    format!("https://huggingface.co/Alibaba-NLP/{MODEL}/resolve/{MODEL_REVISION}/{}", part.remote)
 }
 
 pub fn model_file() -> PathBuf {
@@ -54,12 +51,7 @@ pub fn plan() -> String {
     out.push_str(&format!("revision: {MODEL_REVISION}\n"));
     let total: u64 = PARTS.iter().map(|p| p.bytes).sum();
     for part in &PARTS {
-        out.push_str(&format!(
-            "  {}  {:.1} MB  sha256 {}\n",
-            url(part),
-            part.bytes as f64 / 1_000_000.0,
-            part.sha256
-        ));
+        out.push_str(&format!("  {}  {:.1} MB  sha256 {}\n", url(part), part.bytes as f64 / 1_000_000.0, part.sha256));
     }
     out.push_str(&format!("total: {:.1} MB\n", total as f64 / 1_000_000.0));
     out.push_str(&format!("target folder: {}\n", model_dir().display()));
@@ -111,22 +103,37 @@ pub fn download() -> crate::Result<Vec<String>> {
         let partial = dir.join(format!("{}.part", part.file));
         let _ = fs::remove_file(&partial);
         let address = url(part);
-        let mut words: Vec<&std::ffi::OsStr> = ["--fail", "--location", "--proto", "=https", "--tlsv1.2", "--silent", "--show-error", "--progress-bar", "--output"].map(std::ffi::OsStr::new).to_vec();
+        let mut words: Vec<&std::ffi::OsStr> = [
+            "--fail",
+            "--location",
+            "--proto",
+            "=https",
+            "--tlsv1.2",
+            "--silent",
+            "--show-error",
+            "--progress-bar",
+            "--output",
+        ]
+        .map(std::ffi::OsStr::new)
+        .to_vec();
         words.extend([partial.as_os_str(), std::ffi::OsStr::new(&address)]);
         let status = crate::binres::start("curl", &crate::binres::command("curl"), &words)?
             .stdin(Stdio::null())
             .status()
-            .map_err(|e| format!("cannot run curl ({e}); download {} yourself into {} and run the command again", url(part), dir.display()))?;
+            .map_err(|e| {
+                format!(
+                    "cannot run curl ({e}); download {} yourself into {} and run the command again",
+                    url(part),
+                    dir.display()
+                )
+            })?;
         if !status.success() {
             let _ = fs::remove_file(&partial);
             return Err(format!("the download of {} failed (curl {status})", url(part)));
         }
         if !verified(&partial, part) {
             let _ = fs::remove_file(&partial);
-            return Err(format!(
-                "{} does not match the expected size and SHA-256 and was deleted",
-                part.file
-            ));
+            return Err(format!("{} does not match the expected size and SHA-256 and was deleted", part.file));
         }
         fs::rename(&partial, &target).map_err(|e| format!("cannot place {}: {e}", target.display()))?;
         notes.push(format!("{} downloaded, {} bytes, sha256 verified", part.file, part.bytes));

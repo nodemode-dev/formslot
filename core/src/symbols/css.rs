@@ -32,9 +32,7 @@ fn visit_children(cx: &mut Cx, node: Node, parent: Option<usize>) {
                     Some(s) => collapse(cx.text(s)),
                     None => {
                         let mut inner = child.walk();
-                        let found = child
-                            .named_children(&mut inner)
-                            .find(|c| c.kind() == "selectors");
+                        let found = child.named_children(&mut inner).find(|c| c.kind() == "selectors");
                         match found {
                             Some(s) => collapse(cx.text(s)),
                             None => String::new(),
@@ -50,9 +48,7 @@ fn visit_children(cx: &mut Cx, node: Node, parent: Option<usize>) {
             }
             "declaration" => {
                 let mut inner = child.walk();
-                let property = child
-                    .named_children(&mut inner)
-                    .find(|c| c.kind() == "property_name");
+                let property = child.named_children(&mut inner).find(|c| c.kind() == "property_name");
                 let Some(property) = property else {
                     continue;
                 };
@@ -61,13 +57,12 @@ fn visit_children(cx: &mut Cx, node: Node, parent: Option<usize>) {
                     continue;
                 }
                 let mut values = child.walk();
-                let value = child
-                    .named_children(&mut values)
-                    .find(|c| c.id() != property.id());
+                let value = child.named_children(&mut values).find(|c| c.id() != property.id());
                 cx.unit("custom_property", &name, &name, child, value, true, parent);
             }
-            "block" | "media_statement" | "supports_statement" | "layer_statement"
-            | "container_statement" | "scope_statement" => visit(cx, child, parent),
+            "block" | "media_statement" | "supports_statement" | "layer_statement" | "container_statement" | "scope_statement" => {
+                visit(cx, child, parent)
+            }
             _ => {}
         }
     }

@@ -7,10 +7,7 @@ use std::sync::OnceLock;
 use crate::config;
 
 pub fn env_name(name: &str) -> String {
-    let upper: String = name
-        .chars()
-        .map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_uppercase() } else { '_' })
-        .collect();
+    let upper: String = name.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_uppercase() } else { '_' }).collect();
     format!("FORMSLOT_{upper}_BIN")
 }
 
@@ -167,7 +164,10 @@ pub fn batch_file(path: &Path) -> bool {
 }
 
 fn beside(folder: &Path, rel: &str) -> PathBuf {
-    rel.replace('\\', "/").split('/').filter(|part| !part.is_empty()).fold(folder.to_path_buf(), |path, part| path.join(part))
+    rel.replace('\\', "/")
+        .split('/')
+        .filter(|part| !part.is_empty())
+        .fold(folder.to_path_buf(), |path, part| path.join(part))
 }
 
 pub fn shim_target(shim: &Path) -> Option<Vec<PathBuf>> {
@@ -183,7 +183,10 @@ pub fn shim_target(shim: &Path) -> Option<Vec<PathBuf>> {
     let exes: Vec<PathBuf> = words.exe.captures_iter(&text).map(|c| beside(folder, &c[1])).collect();
     let one = |list: &[PathBuf]| list.iter().all(|p| *p == list[0]);
     if !scripts.is_empty() && exes.is_empty() && one(&scripts) && scripts[0].is_file() {
-        let named: Vec<String> = lines.iter().map(|c| c.get(1).or_else(|| c.get(2)).map(|m| m.as_str().to_lowercase()).unwrap_or_default()).collect();
+        let named: Vec<String> = lines
+            .iter()
+            .map(|c| c.get(1).or_else(|| c.get(2)).map(|m| m.as_str().to_lowercase()).unwrap_or_default())
+            .collect();
         let mut stems: Vec<String> = named.iter().filter(|n| !n.is_empty()).cloned().collect();
         if named.iter().any(String::is_empty) {
             for value in words.prog.captures_iter(&text) {
@@ -197,7 +200,12 @@ pub fn shim_target(shim: &Path) -> Option<Vec<PathBuf>> {
         let found = if near.is_file() { Some(near) } else { on_path(runner) };
         return found.map(|exe| vec![exe, scripts[0].clone()]);
     }
-    if !exes.is_empty() && scripts.is_empty() && one(&exes) && !["node.exe", "bun.exe"].contains(&plain_name(&exes[0]).as_str()) && exes[0].is_file() {
+    if !exes.is_empty()
+        && scripts.is_empty()
+        && one(&exes)
+        && !["node.exe", "bun.exe"].contains(&plain_name(&exes[0]).as_str())
+        && exes[0].is_file()
+    {
         return Some(vec![exes[0].clone()]);
     }
     None
@@ -220,7 +228,9 @@ pub fn cmd_safe(words: &[String], name: &str) -> Result<(), String> {
     }
     let (first, rest) = words.split_first().ok_or("there is no program to start")?;
     if needs_quotes(first) && (first.contains('@') || rest.iter().any(|w| w.is_empty() || needs_quotes(w))) {
-        return Err(format!("The path of this program has a space, and the command interpreter would drop its quotes when an @ is in it or another word has a space or is empty. {refusal}"));
+        return Err(format!(
+            "The path of this program has a space, and the command interpreter would drop its quotes when an @ is in it or another word has a space or is empty. {refusal}"
+        ));
     }
     Ok(())
 }

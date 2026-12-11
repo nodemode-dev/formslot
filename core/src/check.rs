@@ -25,9 +25,8 @@ const QUOTE_CAP: usize = 500;
 const DOC_EXTENSIONS: [&str; 5] = ["md", "mdx", "txt", "rst", "adoc"];
 const DOC_NAMES: [&str; 6] = ["claude", "agents", "notice", "changelog", "hashout_log", "readme"];
 const GENERIC: [&str; 31] = [
-    "index", "main", "util", "utils", "helper", "helpers", "type", "types", "test", "tests", "spec", "src", "lib",
-    "ts", "tsx", "js", "jsx", "py", "rs", "new", "get", "set", "make", "create", "build", "init", "handle", "app",
-    "frontend", "backend", "ui",
+    "index", "main", "util", "utils", "helper", "helpers", "type", "types", "test", "tests", "spec", "src", "lib", "ts", "tsx", "js",
+    "jsx", "py", "rs", "new", "get", "set", "make", "create", "build", "init", "handle", "app", "frontend", "backend", "ui",
 ];
 const REUSE_KINDS: [&str; 9] = ["function", "class", "const", "constant", "struct", "trait", "interface", "type", "enum"];
 
@@ -223,12 +222,7 @@ pub fn corpus_for(all: &[Target], cwd: &str) -> Option<Target> {
     if cwd.is_empty() {
         return None;
     }
-    let pick = |probe: &Path| -> Option<Target> {
-        all.iter()
-            .filter(|t| probe.starts_with(&t.path))
-            .max_by_key(|t| t.path.len())
-            .cloned()
-    };
+    let pick = |probe: &Path| -> Option<Target> { all.iter().filter(|t| probe.starts_with(&t.path)).max_by_key(|t| t.path.len()).cloned() };
     pick(Path::new(cwd)).or_else(|| Path::new(cwd).canonicalize().ok().and_then(|c| pick(&c)))
 }
 
@@ -272,13 +266,7 @@ pub fn declines(conn: &Connection, corpus_id: i64) -> crate::Result<Vec<Record>>
     Ok(records)
 }
 
-pub fn find_decline(
-    records: &[Record],
-    rel: &str,
-    new_text: &str,
-    old_text: &str,
-    scan_path: bool,
-) -> Option<Decline> {
+pub fn find_decline(records: &[Record], rel: &str, new_text: &str, old_text: &str, scan_path: bool) -> Option<Decline> {
     let path_n = norm(rel);
     let scan_content = !doc_path(rel);
     let new_n = if scan_content { norm(new_text) } else { String::new() };
@@ -291,10 +279,18 @@ pub fn find_decline(
             }
             let pat = format!(" {p} ");
             if scan_content && new_n.contains(&pat) && !old_n.contains(&pat) {
-                return Some(Decline { record: record.clone(), phrase: phrase.trim().to_string(), place: "the new text" });
+                return Some(Decline {
+                    record: record.clone(),
+                    phrase: phrase.trim().to_string(),
+                    place: "the new text",
+                });
             }
             if scan_path && path_n.contains(&pat) {
-                return Some(Decline { record: record.clone(), phrase: phrase.trim().to_string(), place: "the file path" });
+                return Some(Decline {
+                    record: record.clone(),
+                    phrase: phrase.trim().to_string(),
+                    place: "the file path",
+                });
             }
         }
     }
@@ -448,10 +444,7 @@ pub struct Scored {
 
 pub fn score_slots(docs: &[SlotDoc], terms: &[String], skip_path: Option<&str>) -> Vec<Scored> {
     let n = docs.len().max(1) as f64;
-    let df: HashMap<&String, usize> = terms
-        .iter()
-        .map(|t| (t, docs.iter().filter(|d| d.weights.contains_key(t)).count()))
-        .collect();
+    let df: HashMap<&String, usize> = terms.iter().map(|t| (t, docs.iter().filter(|d| d.weights.contains_key(t)).count())).collect();
     let mut out = Vec::new();
     for (index, d) in docs.iter().enumerate() {
         if skip_path.is_some_and(|p| d.files.iter().any(|f| f == p)) {
@@ -631,10 +624,7 @@ pub fn evaluate(conn: &Connection, req: &Request, mode: Mode, started: Instant) 
         });
     }
     let mut unit_lines: Vec<String> = Vec::new();
-    if started.elapsed() < BUDGET * 2 / 3
-        && !new_names.is_empty()
-        && search_index::indexed(conn, corpus.id).unwrap_or(false)
-    {
+    if started.elapsed() < BUDGET * 2 / 3 && !new_names.is_empty() && search_index::indexed(conn, corpus.id).unwrap_or(false) {
         let name_terms: Vec<Vec<String>> = new_names.iter().map(|n| terms_of(n)).collect();
         let query = new_names
             .iter()
@@ -677,12 +667,7 @@ pub fn evaluate(conn: &Connection, req: &Request, mode: Mode, started: Instant) 
             _ => r.path.clone(),
         };
         let copy = r.copy.as_ref().map(|c| format!("; local copy {c}")).unwrap_or_default();
-        lines.push(format!(
-            "slot {} ({}) at {at}{copy}; matches {}",
-            r.id,
-            r.status,
-            r.matched.join(", ")
-        ));
+        lines.push(format!("slot {} ({}) at {at}{copy}; matches {}", r.id, r.status, r.matched.join(", ")));
     }
     lines.extend(unit_lines);
     if mode == Mode::Deny && high {

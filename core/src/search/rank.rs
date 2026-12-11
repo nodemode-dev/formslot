@@ -144,9 +144,5 @@ pub fn build(conn: &Connection, corpus_id: i64) -> crate::Result<Graph> {
     }
     let edges: Vec<(usize, usize, f64)> = merged.into_iter().map(|((f, t), w)| (f, t, w)).collect();
     let rank = pagerank(nodes.len(), &edges);
-    Ok(Graph {
-        nodes,
-        rank,
-        edges: raw,
-    })
+    Ok(Graph { nodes, rank, edges: raw })
 }

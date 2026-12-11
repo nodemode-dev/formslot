@@ -93,9 +93,7 @@ pub fn run(args: &[String]) -> ExitCode {
         Some("plan") => plan(rest),
         Some("apply") => apply(rest),
         Some("drift") => drift(rest),
-        _ => usage(
-            "list | get | seed | refresh | propose | confirm | decline | plan | apply | drift (see formslot help)",
-        ),
+        _ => usage("list | get | seed | refresh | propose | confirm | decline | plan | apply | drift (see formslot help)"),
     }
 }
 
@@ -336,7 +334,12 @@ fn propose(args: &[String]) -> ExitCode {
     };
     match storage::propose(&mut store, &value) {
         Ok(how) => {
-            println!("{} {}  status proposed; the owner confirms with: formslot slot confirm {} --owner", how, manifest::id_of(&value), manifest::id_of(&value));
+            println!(
+                "{} {}  status proposed; the owner confirms with: formslot slot confirm {} --owner",
+                how,
+                manifest::id_of(&value),
+                manifest::id_of(&value)
+            );
             ExitCode::SUCCESS
         }
         Err(e) => fail(&e),
@@ -398,10 +401,7 @@ fn print_plan(plan: &Plan) {
         }
         for f in &slot.files {
             let state = if f.exists { "exists" } else { "missing" };
-            println!(
-                "   {} -> {}  [{}, by {}]  {}  {}",
-                f.origin_path, f.target, state, f.resolved_by, f.role, f.port
-            );
+            println!("   {} -> {}  [{}, by {}]  {}  {}", f.origin_path, f.target, state, f.resolved_by, f.role, f.port);
         }
     }
     for w in &plan.warnings {

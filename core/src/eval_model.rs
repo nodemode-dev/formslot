@@ -228,8 +228,7 @@ pub fn grade(answer: &Answer, gold: &Gold) -> (bool, bool) {
     let mut hits = Vec::new();
     for f in &gold.expect.files {
         hits.push(
-            answer.files.iter().any(|a| a == f)
-                || answer.symbols.iter().any(|s| s.split_once('#').map(|(p, _)| p).unwrap_or(s) == f),
+            answer.files.iter().any(|a| a == f) || answer.symbols.iter().any(|s| s.split_once('#').map(|(p, _)| p).unwrap_or(s) == f),
         );
     }
     for s in &gold.expect.symbols {
@@ -255,20 +254,53 @@ struct Finished {
 }
 
 fn kill_group(pid: u32) {
-    let _ = Command::new("kill").arg("-KILL").arg(format!("-{pid}")).stdout(Stdio::null()).stderr(Stdio::null()).status();
+    let _ = Command::new("kill")
+        .arg("-KILL")
+        .arg(format!("-{pid}"))
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
 }
 
 fn call(bin: &Path, cwd: &Path, input: &str, model: Option<&str>, budget: f64) -> Finished {
     let started = Instant::now();
-    let mut words: Vec<String> = vec!["--max-budget-usd".into(), format!("{budget:.4}"), "-p".into(), "--output-format".into(), "stream-json".into(), "--verbose".into(), "--tools".into(), ALLOWED.join(","), "--disallowedTools".into()];
+    let mut words: Vec<String> = vec![
+        "--max-budget-usd".into(),
+        format!("{budget:.4}"),
+        "-p".into(),
+        "--output-format".into(),
+        "stream-json".into(),
+        "--verbose".into(),
+        "--tools".into(),
+        ALLOWED.join(","),
+        "--disallowedTools".into(),
+    ];
     words.extend(BLOCKED.iter().map(|w| w.to_string()));
-    words.extend(["--permission-mode", "default", "--safe-mode", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence"].map(String::from));
+    words.extend(
+        [
+            "--permission-mode",
+            "default",
+            "--safe-mode",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+        ]
+        .map(String::from),
+    );
     if let Some(m) = model {
         words.extend(["--model".to_string(), m.to_string()]);
     }
     let mut cmd = match binres::start("claude", bin, &words) {
         Ok(cmd) => cmd,
-        Err(e) => return Finished { result: None, tools: 0, timed_out: false, wall: 0.0, error: Some(format!("cannot start {}: {e}", bin.display())) },
+        Err(e) => {
+            return Finished {
+                result: None,
+                tools: 0,
+                timed_out: false,
+                wall: 0.0,
+                error: Some(format!("cannot start {}: {e}", bin.display())),
+            };
+        }
     };
     cmd.current_dir(cwd).env_remove("ANTHROPIC_API_KEY");
     cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
@@ -280,7 +312,13 @@ fn call(bin: &Path, cwd: &Path, input: &str, model: Option<&str>, budget: f64) -
     let mut child = match cmd.spawn() {
         Ok(c) => c,
         Err(e) => {
-            return Finished { result: None, tools: 0, timed_out: false, wall: 0.0, error: Some(format!("cannot start {}: {e}", bin.display())) };
+            return Finished {
+                result: None,
+                tools: 0,
+                timed_out: false,
+                wall: 0.0,
+                error: Some(format!("cannot start {}: {e}", bin.display())),
+            };
         }
     };
     let pid = child.id();
@@ -356,12 +394,26 @@ fn call(bin: &Path, cwd: &Path, input: &str, model: Option<&str>, budget: f64) -
 fn main_model(v: &Value) -> String {
     let Some(map) = v["modelUsage"].as_object() else { return String::new() };
     map.iter()
-        .max_by_key(|(_, m)| m["outputTokens"].as_u64().unwrap_or(0) + m["inputTokens"].as_u64().unwrap_or(0) + m["cacheReadInputTokens"].as_u64().unwrap_or(0))
+        .max_by_key(|(_, m)| {
+            m["outputTokens"].as_u64().unwrap_or(0)
+                + m["inputTokens"].as_u64().unwrap_or(0)
+                + m["cacheReadInputTokens"].as_u64().unwrap_or(0)
+        })
         .map(|(k, _)| k.clone())
         .unwrap_or_default()
 }
 
-fn one(bin: &Path, cwd: &Path, gold: &Gold, arm: &str, run: usize, input: &str, pack_tokens: usize, model: Option<&str>, budget: f64) -> Run {
+fn one(
+    bin: &Path,
+    cwd: &Path,
+    gold: &Gold,
+    arm: &str,
+    run: usize,
+    input: &str,
+    pack_tokens: usize,
+    model: Option<&str>,
+    budget: f64,
+) -> Run {
     let fin = call(bin, cwd, input, model, budget);
     let mut r = Run {
         task: gold.id.clone(),
@@ -428,7 +480,11 @@ pub fn summarise(arm: &str, runs: &[&Run]) -> ArmSummary {
         let c = k.len() as f64;
         by_kind.insert(
             kind.to_string(),
-            (k.len(), k.iter().filter(|r| r.pass).count() as f64 / c, k.iter().filter(|r| r.full).count() as f64 / c),
+            (
+                k.len(),
+                k.iter().filter(|r| r.pass).count() as f64 / c,
+                k.iter().filter(|r| r.full).count() as f64 / c,
+            ),
         );
     }
     let mut walls: Vec<f64> = runs.iter().map(|r| r.wall).collect();
@@ -466,7 +522,10 @@ fn strip_links(dir: &Path) {
 
 fn checkout(target: &search::Target) -> crate::Result<PathBuf> {
     if !Path::new(&target.path).join(".git").exists() && !Path::new(&target.path).join("HEAD").exists() {
-        return Err(format!("eval model: the corpus {} is not at {} (add it again with `formslot add`)", target.name, target.path));
+        return Err(format!(
+            "eval model: the corpus {} is not at {} (add it again with `formslot add`)",
+            target.name, target.path
+        ));
     }
     let short: String = target.head.chars().take(12).collect();
     let dest = config::data_dir().join("model-eval").join(format!("{}-{}-clean", target.name, short));
@@ -521,7 +580,8 @@ pub fn run(store: &mut Store, gold: Vec<Gold>, gold_path: &str, corpus: Option<&
     if gold.is_empty() {
         return Err("eval model: no gold task is left after the corpus filter".to_string());
     }
-    let bin = binres::find("claude").ok_or("eval model: the claude program was not found (set FORMSLOT_CLAUDE_BIN, or put it in <data folder>/bin or on PATH)")?;
+    let bin = binres::find("claude")
+        .ok_or("eval model: the claude program was not found (set FORMSLOT_CLAUDE_BIN, or put it in <data folder>/bin or on PATH)")?;
     let picked = sample(&gold, opts.sample, opts.seed);
     let mut names: Vec<String> = picked.iter().map(|g| g.corpus.clone()).collect();
     names.sort();
@@ -545,8 +605,22 @@ pub fn run(store: &mut Store, gold: Vec<Gold>, gold_path: &str, corpus: Option<&
         let built = pack::run(store, &g.task, Some(&g.corpus), Some(PACK_BUDGET), None)?;
         let cwd = dirs.get(&g.corpus).cloned().ok_or("eval model: no checkout for the corpus")?;
         for run in 0..opts.runs.max(1) {
-            jobs.push(Job { gold: g, arm: "formslot", run, input: prompt(&g.task, Some(&built.prompt)), pack_tokens: built.tokens.sent, cwd: cwd.clone() });
-            jobs.push(Job { gold: g, arm: "baseline", run, input: prompt(&g.task, None), pack_tokens: 0, cwd: cwd.clone() });
+            jobs.push(Job {
+                gold: g,
+                arm: "formslot",
+                run,
+                input: prompt(&g.task, Some(&built.prompt)),
+                pack_tokens: built.tokens.sent,
+                cwd: cwd.clone(),
+            });
+            jobs.push(Job {
+                gold: g,
+                arm: "baseline",
+                run,
+                input: prompt(&g.task, None),
+                pack_tokens: 0,
+                cwd: cwd.clone(),
+            });
         }
     }
     let next = AtomicUsize::new(0);
@@ -591,7 +665,12 @@ pub fn run(store: &mut Store, gold: Vec<Gold>, gold_path: &str, corpus: Option<&
                         && let Ok(mut s) = stopped.lock()
                         && s.is_none()
                     {
-                        *s = Some(format!("stopped after {} of {} runs: spend ${total:.2} passed the cap of ${:.2}", i + 1, jobs.len(), opts.cost_cap));
+                        *s = Some(format!(
+                            "stopped after {} of {} runs: spend ${total:.2} passed the cap of ${:.2}",
+                            i + 1,
+                            jobs.len(),
+                            opts.cost_cap
+                        ));
                     }
                     if let Ok(mut d) = done.lock() {
                         d.push((i, r));
@@ -639,7 +718,13 @@ pub fn verdict(r: &ModelReport) -> Verdict {
     let pass_met = a.n > 0 && b.n > 0 && a.pass + GATE_PASS_POINTS >= b.pass - 1e-9;
     let pass_line = format!(
         "Pass rate within 1 point: {}. formslot {} percent against {} percent without it (n {} and {} runs, difference {:+.1} points).",
-        if a.n == 0 || b.n == 0 { "not measured" } else if pass_met { "measured, met" } else { "measured, not met" },
+        if a.n == 0 || b.n == 0 {
+            "not measured"
+        } else if pass_met {
+            "measured, met"
+        } else {
+            "measured, not met"
+        },
         pct(a.pass),
         pct(b.pass),
         a.n,
@@ -685,7 +770,19 @@ fn summary_rows(r: &ModelReport) -> Vec<Vec<String>> {
 }
 
 const HEADER: [&str; 13] = [
-    "arm", "kind", "n", "pass %", "full %", "timeouts", "errors", "input tok", "fresh input tok", "output tok", "cost USD", "wall s median", "tool calls",
+    "arm",
+    "kind",
+    "n",
+    "pass %",
+    "full %",
+    "timeouts",
+    "errors",
+    "input tok",
+    "fresh input tok",
+    "output tok",
+    "cost USD",
+    "wall s median",
+    "tool calls",
 ];
 
 pub fn table(r: &ModelReport) -> String {
@@ -731,7 +828,10 @@ pub fn markdown(r: &ModelReport) -> String {
         r.binary,
         r.options.model.as_deref().unwrap_or("not given, the CLI's default")
     ));
-    out.push_str(&format!("- sampled task ids: {}\n\n", r.sampled.iter().map(|(i, _)| i.as_str()).collect::<Vec<_>>().join(" ")));
+    out.push_str(&format!(
+        "- sampled task ids: {}\n\n",
+        r.sampled.iter().map(|(i, _)| i.as_str()).collect::<Vec<_>>().join(" ")
+    ));
     out.push_str("## Results\n\n");
     out.push_str(&format!("| {} |\n", HEADER.join(" | ")));
     out.push_str(&format!("| {} |\n", HEADER.iter().map(|_| "---").collect::<Vec<_>>().join(" | ")));

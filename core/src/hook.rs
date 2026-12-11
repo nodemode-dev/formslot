@@ -82,7 +82,10 @@ fn state_dir() -> PathBuf {
 }
 
 fn safe(text: &str) -> String {
-    text.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '-' }).take(80).collect()
+    text.chars()
+        .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '-' })
+        .take(80)
+        .collect()
 }
 
 fn state_file(session: &str) -> Option<PathBuf> {
@@ -401,11 +404,15 @@ fn prompt_matches(conn: &Connection, target: &Target, prompt: &str) -> crate::Re
                 continue;
             }
             let id: i64 = hit.id.parse().unwrap_or(0);
-            let row = conn.query_row(
-                "SELECT kind, authority, title, text, source FROM memory_record WHERE id = ?1",
-                params![id],
-                |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, String>(3)?, r.get::<_, String>(4)?)),
-            );
+            let row = conn.query_row("SELECT kind, authority, title, text, source FROM memory_record WHERE id = ?1", params![id], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                    r.get::<_, String>(3)?,
+                    r.get::<_, String>(4)?,
+                ))
+            });
             let Ok((kind, authority, title, text, source)) = row else { continue };
             let hay = format!("{title} {text}").to_lowercase();
             let covered = terms.iter().filter(|t| hay.contains(t.as_str())).count();
@@ -459,7 +466,10 @@ fn post_tool(target: &Target, value: &Value, session: &str) {
 fn spawn_reindex(name: &str) {
     let dir = state_dir();
     let _ = std::fs::create_dir_all(&dir);
-    let window = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map(|d| d.as_secs() / REINDEX_GAP).unwrap_or(0);
+    let window = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map(|d| d.as_secs() / REINDEX_GAP)
+        .unwrap_or(0);
     let stamp = dir.join(format!("reindex-{}-{window}.stamp", safe(name)));
     if std::fs::OpenOptions::new().write(true).create_new(true).open(&stamp).is_err() {
         return;
@@ -505,7 +515,12 @@ fn stop_audit(conn: &Connection, target: &Target, session: &str) -> crate::Resul
         let spans: Vec<dedup::Span> = found
             .units
             .iter()
-            .map(|u| dedup::Span { start_byte: u.start_byte, end_byte: u.end_byte, kind: u.kind.clone(), name: u.name.clone() })
+            .map(|u| dedup::Span {
+                start_byte: u.start_byte,
+                end_byte: u.end_byte,
+                kind: u.kind.clone(),
+                name: u.name.clone(),
+            })
             .collect();
         let prints = dedup::fingerprint(language, &text, &spans);
         for p in prints {
@@ -574,7 +589,13 @@ fn literal_table(kind: &str, body: &str) -> bool {
     if !after.trim_start().starts_with(['[', '{', '&', '(']) {
         return false;
     }
-    if after.contains("=>") || after.contains("function") || after.contains("lambda") || after.contains("fn ") || after.contains("def ") || after.contains("class ") {
+    if after.contains("=>")
+        || after.contains("function")
+        || after.contains("lambda")
+        || after.contains("fn ")
+        || after.contains("def ")
+        || after.contains("class ")
+    {
         return false;
     }
     let bytes = after.as_bytes();

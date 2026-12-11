@@ -35,7 +35,13 @@ fn large_text() -> Value {
 }
 
 pub fn names() -> Vec<String> {
-    tools().as_array().into_iter().flatten().filter_map(|t| t.get("name").and_then(Value::as_str)).map(str::to_string).collect()
+    tools()
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|t| t.get("name").and_then(Value::as_str))
+        .map(str::to_string)
+        .collect()
 }
 
 pub fn read_only_names() -> Vec<String> {

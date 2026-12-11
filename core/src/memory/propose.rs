@@ -24,13 +24,7 @@ fn normal(text: &str) -> String {
     words(text).join(" ")
 }
 
-pub fn propose(
-    conn: &Connection,
-    raw: &str,
-    anchor: Option<&str>,
-    kind: &str,
-    corpus_id: Option<i64>,
-) -> crate::Result<Proposal> {
+pub fn propose(conn: &Connection, raw: &str, anchor: Option<&str>, kind: &str, corpus_id: Option<i64>) -> crate::Result<Proposal> {
     if kind != "decision" && kind != "how-to" {
         return Err("a proposal is a decision or a how-to".to_string());
     }

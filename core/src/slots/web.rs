@@ -56,7 +56,11 @@ pub fn list(query: &str) -> Reply {
     let status = status_filter(query);
     if let Some(s) = &status {
         if !manifest::STATUSES.contains(&s.as_str()) {
-            return Reply::error(400, "bad_request", "The status is not one of proposed, canonical, deprecated, declined, superseded.");
+            return Reply::error(
+                400,
+                "bad_request",
+                "The status is not one of proposed, canonical, deprecated, declined, superseded.",
+            );
         }
     }
     match open().and_then(|store| list_value(store.conn(), status.as_deref())) {

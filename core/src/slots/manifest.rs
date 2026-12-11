@@ -9,13 +9,7 @@ pub const SCHEMA_VERSION: i64 = 1;
 pub const STATUSES: [&str; 5] = ["proposed", "canonical", "deprecated", "declined", "superseded"];
 const ROLES: [&str; 6] = ["source", "style", "test", "asset", "doc", "example"];
 const PORTS: [&str; 3] = ["verbatim", "adapt", "rename-strings-only"];
-const RELATIONS: [&str; 5] = [
-    "clone-T1",
-    "clone-T2",
-    "clone-T3",
-    "related-similar",
-    "related-same_name",
-];
+const RELATIONS: [&str; 5] = ["clone-T1", "clone-T2", "clone-T3", "related-similar", "related-same_name"];
 
 #[derive(Debug, Clone)]
 pub struct FileEntry {
@@ -38,11 +32,7 @@ pub fn is_id(text: &str) -> bool {
 
 fn is_semver(text: &str) -> bool {
     static CELL: OnceLock<Regex> = OnceLock::new();
-    re(
-        &CELL,
-        r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$",
-    )
-    .is_match(text)
+    re(&CELL, r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$").is_match(text)
 }
 
 pub fn is_sha256(text: &str) -> bool {
@@ -151,11 +141,7 @@ pub fn depends_on(manifest: &Value) -> Vec<String> {
         .get("dependsOn")
         .and_then(|d| d.get("slots"))
         .and_then(Value::as_array)
-        .map(|list| {
-            list.iter()
-                .filter_map(|d| d.get("id").and_then(Value::as_str).map(str::to_string))
-                .collect()
-        })
+        .map(|list| list.iter().filter_map(|d| d.get("id").and_then(Value::as_str).map(str::to_string)).collect())
         .unwrap_or_default()
 }
 
@@ -261,11 +247,7 @@ pub fn validate(m: &Value) -> Vec<String> {
         Some(list) if !list.is_empty() => {
             let mut seen = HashSet::new();
             for (i, item) in list.iter().enumerate() {
-                let label = item
-                    .get("path")
-                    .and_then(Value::as_str)
-                    .map(str::to_string)
-                    .unwrap_or_else(|| format!("#{i}"));
+                let label = item.get("path").and_then(Value::as_str).map(str::to_string).unwrap_or_else(|| format!("#{i}"));
                 match item.get("path").and_then(Value::as_str) {
                     Some(path) if safe_relative(path) => {
                         if !seen.insert(path.to_string()) {
@@ -338,11 +320,7 @@ pub fn validate(m: &Value) -> Vec<String> {
                             errors.push(format!("copies #{i}: {key} is missing"));
                         }
                     }
-                    if !copy
-                        .get("relation")
-                        .and_then(Value::as_str)
-                        .is_some_and(|r| RELATIONS.contains(&r))
-                    {
+                    if !copy.get("relation").and_then(Value::as_str).is_some_and(|r| RELATIONS.contains(&r)) {
                         errors.push(format!("copies #{i}: relation must be one of {}", RELATIONS.join(" | ")));
                     }
                     if !copy.get("score").and_then(Value::as_f64).is_some_and(|s| (0.0..=1.0).contains(&s)) {
@@ -369,9 +347,5 @@ pub fn parse(text: &str) -> crate::Result<Value> {
 
 pub fn check(manifest: &Value) -> crate::Result<()> {
     let errors = validate(manifest);
-    if errors.is_empty() {
-        Ok(())
-    } else {
-        Err(errors.join("; "))
-    }
+    if errors.is_empty() { Ok(()) } else { Err(errors.join("; ")) }
 }

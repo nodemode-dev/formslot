@@ -91,7 +91,13 @@ fn print_groups(conn: &Connection, scope: &str, limit: usize) -> Result<(), Stri
         println!("  {tier} group of {count}");
         let rows = members
             .query_map(params![id], |r| {
-                Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, i64>(3)?, r.get::<_, i64>(4)?))
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                    r.get::<_, i64>(3)?,
+                    r.get::<_, i64>(4)?,
+                ))
             })
             .map_err(|e| e.to_string())?;
         for row in rows.filter_map(|r| r.ok()) {
@@ -180,20 +186,12 @@ fn print_related(conn: &Connection, scope: &str, limit: usize) -> Result<usize, 
         .filter_map(|r| r.ok())
         .collect();
     let total = rows.len();
-    let named: std::collections::HashSet<String> = rows
-        .iter()
-        .filter(|r| r.reason == "same_name")
-        .map(|r| family_of(&r.a.2))
-        .collect();
+    let named: std::collections::HashSet<String> = rows.iter().filter(|r| r.reason == "same_name").map(|r| family_of(&r.a.2)).collect();
     let keys: Vec<String> = rows
         .iter()
         .map(|r| {
             let (a, b) = (family_of(&r.a.2), family_of(&r.b.2));
-            if r.reason == "same_name" || named.contains(&a) || !named.contains(&b) {
-                a
-            } else {
-                b
-            }
+            if r.reason == "same_name" || named.contains(&a) || !named.contains(&b) { a } else { b }
         })
         .collect();
     let mut best: std::collections::HashMap<&str, f64> = std::collections::HashMap::new();
@@ -273,22 +271,20 @@ pub fn dupes(args: &[String]) -> ExitCode {
         let groups = format!(
             "g.id IN (SELECT group_id FROM clone_member WHERE corpus_id = {a}) AND g.id IN (SELECT group_id FROM clone_member WHERE corpus_id = {b})"
         );
-        let pairs = format!(
-            "((a_corpus = {a} AND b_corpus = {b}) OR (a_corpus = {b} AND b_corpus = {a}))"
-        );
+        let pairs = format!("((a_corpus = {a} AND b_corpus = {b}) OR (a_corpus = {b} AND b_corpus = {a}))");
         show(conn, related, &groups, &pairs, limit)
     } else {
         if names.len() != 1 {
-            return fail("usage: formslot dupes <corpus> [--limit N] [--related]  or  formslot dupes --across <corpusA> <corpusB> [--related]");
+            return fail(
+                "usage: formslot dupes <corpus> [--limit N] [--related]  or  formslot dupes --across <corpusA> <corpusB> [--related]",
+            );
         }
         let (id, name) = match resolve(conn, &names[0]) {
             Ok(v) => v,
             Err(e) => return fail(&e),
         };
         println!("{} inside {name}\n", if related { "related code" } else { "clones" });
-        let groups = format!(
-            "g.id IN (SELECT group_id FROM clone_member WHERE corpus_id = {id} GROUP BY group_id HAVING COUNT(*) >= 2)"
-        );
+        let groups = format!("g.id IN (SELECT group_id FROM clone_member WHERE corpus_id = {id} GROUP BY group_id HAVING COUNT(*) >= 2)");
         let pairs = format!("a_corpus = {id} AND b_corpus = {id}");
         show(conn, related, &groups, &pairs, limit)
     };

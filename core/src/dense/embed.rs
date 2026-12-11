@@ -67,8 +67,7 @@ impl Embedder {
             .map_err(ort_err)?
             .commit_from_file(fetch::model_file())
             .map_err(ort_err)?;
-        let mut tokenizer =
-            Tokenizer::from_file(fetch::tokenizer_file()).map_err(|e| format!("dense: tokenizer: {e}"))?;
+        let mut tokenizer = Tokenizer::from_file(fetch::tokenizer_file()).map_err(|e| format!("dense: tokenizer: {e}"))?;
         tokenizer
             .with_truncation(Some(TruncationParams {
                 max_length: MAX_TOKENS,
@@ -78,27 +77,15 @@ impl Embedder {
             }))
             .map_err(|e| format!("dense: tokenizer: {e}"))?;
         let wants_types = session.inputs().iter().any(|i| i.name() == "token_type_ids");
-        let output = session
-            .outputs()
-            .iter()
-            .position(|o| o.name() == "last_hidden_state")
-            .unwrap_or(0);
-        Ok(Embedder {
-            session,
-            tokenizer,
-            wants_types,
-            output,
-        })
+        let output = session.outputs().iter().position(|o| o.name() == "last_hidden_state").unwrap_or(0);
+        Ok(Embedder { session, tokenizer, wants_types, output })
     }
 
     pub fn embed(&mut self, texts: &[String]) -> crate::Result<Vec<Vec<f32>>> {
         if texts.is_empty() {
             return Ok(Vec::new());
         }
-        let encodings = self
-            .tokenizer
-            .encode_batch(texts.to_vec(), true)
-            .map_err(|e| format!("dense: tokenizer: {e}"))?;
+        let encodings = self.tokenizer.encode_batch(texts.to_vec(), true).map_err(|e| format!("dense: tokenizer: {e}"))?;
         let rows = encodings.len();
         let width = encodings.iter().map(|e| e.get_ids().len()).max().unwrap_or(1).max(1);
         let mut ids = vec![PAD_ID; rows * width];
@@ -111,20 +98,11 @@ impl Embedder {
         }
         let shape = [rows, width];
         let mut inputs = vec![
-            (
-                "input_ids",
-                Tensor::from_array((shape, ids)).map_err(ort_err)?.into_dyn(),
-            ),
-            (
-                "attention_mask",
-                Tensor::from_array((shape, mask)).map_err(ort_err)?.into_dyn(),
-            ),
+            ("input_ids", Tensor::from_array((shape, ids)).map_err(ort_err)?.into_dyn()),
+            ("attention_mask", Tensor::from_array((shape, mask)).map_err(ort_err)?.into_dyn()),
         ];
         if self.wants_types {
-            inputs.push((
-                "token_type_ids",
-                Tensor::from_array((shape, vec![0i64; rows * width])).map_err(ort_err)?.into_dyn(),
-            ));
+            inputs.push(("token_type_ids", Tensor::from_array((shape, vec![0i64; rows * width])).map_err(ort_err)?.into_dyn()));
         }
         let outputs = self.session.run(inputs).map_err(ort_err)?;
         let (out_shape, data) = outputs[self.output].try_extract_tensor::<f32>().map_err(ort_err)?;

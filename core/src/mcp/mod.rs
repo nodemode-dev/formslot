@@ -147,7 +147,10 @@ fn call_tool(params: &Value) -> Result<Value, Rpc> {
     let args = params.get("arguments").cloned().filter(Value::is_object).unwrap_or_else(|| json!({}));
     let started = Instant::now();
     let Some(outcome) = tools::dispatch(name, &args) else {
-        return Err(Rpc::new(-32602, format!("Unknown tool: {name}. tools/list has the {} formslot tools.", schema::names().len())));
+        return Err(Rpc::new(
+            -32602,
+            format!("Unknown tool: {name}. tools/list has the {} formslot tools.", schema::names().len()),
+        ));
     };
     let result = match outcome {
         Ok(result) => result,

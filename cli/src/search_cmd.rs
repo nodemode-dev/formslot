@@ -44,10 +44,7 @@ fn open() -> Result<Store, String> {
 
 fn number(args: &[String], name: &str) -> Result<Option<usize>, String> {
     match option(args, name) {
-        Some(text) => text
-            .parse::<usize>()
-            .map(Some)
-            .map_err(|_| format!("{name} needs a whole number, not {text}")),
+        Some(text) => text.parse::<usize>().map(Some).map_err(|_| format!("{name} needs a whole number, not {text}")),
         None => Ok(None),
     }
 }

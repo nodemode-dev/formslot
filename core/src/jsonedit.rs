@@ -233,10 +233,7 @@ impl J {
             }
             J::Obj(pairs) if !pairs.is_empty() => {
                 let inner = format!("{base}{unit}");
-                let lines: Vec<String> = pairs
-                    .iter()
-                    .map(|(k, v)| format!("{inner}{}: {}", quote(k), v.pretty(&inner, unit)))
-                    .collect();
+                let lines: Vec<String> = pairs.iter().map(|(k, v)| format!("{inner}{}: {}", quote(k), v.pretty(&inner, unit))).collect();
                 format!("{{\n{}\n{base}}}", lines.join(",\n"))
             }
             other => other.compact(),
@@ -286,11 +283,7 @@ pub fn append(text: &str, container: &Node, items: &[(Option<String>, J)], unit:
         }
     };
     let (last_end, first_start, count) = match &container.kind {
-        Kind::Object(members) => (
-            members.last().map(|m| m.value.end),
-            members.first().map(|m| m.key_start),
-            members.len(),
-        ),
+        Kind::Object(members) => (members.last().map(|m| m.value.end), members.first().map(|m| m.key_start), members.len()),
         Kind::Array(elements) => (elements.last().map(|n| n.end), elements.first().map(|n| n.start), elements.len()),
         _ => return None,
     };
@@ -308,10 +301,18 @@ pub fn append(text: &str, container: &Node, items: &[(Option<String>, J)], unit:
     if multiline(text, container.start, first_start) {
         let member_indent = line_indent(text, first_start);
         let body: Vec<String> = items.iter().map(|e| format!("{member_indent}{}", render(e, &member_indent))).collect();
-        Some(Splice { start: last_end, end: last_end, text: format!(",\n{}", body.join(",\n")) })
+        Some(Splice {
+            start: last_end,
+            end: last_end,
+            text: format!(",\n{}", body.join(",\n")),
+        })
     } else {
         let body: Vec<String> = items.iter().map(render_inline).collect();
-        Some(Splice { start: last_end, end: last_end, text: format!(", {}", body.join(", ")) })
+        Some(Splice {
+            start: last_end,
+            end: last_end,
+            text: format!(", {}", body.join(", ")),
+        })
     }
 }
 
@@ -329,16 +330,28 @@ pub fn remove_strings(array: &Node, value: &str) -> Vec<Splice> {
     let n = items.len();
     let hit = |i: usize| items[i].text() == Some(value);
     let Some(last_kept) = (0..n).rev().find(|i| !hit(*i)) else {
-        return vec![Splice { start: array.start, end: array.end, text: "[]".to_string() }];
+        return vec![Splice {
+            start: array.start,
+            end: array.end,
+            text: "[]".to_string(),
+        }];
     };
     let mut out = Vec::new();
     for i in 0..last_kept {
         if hit(i) {
-            out.push(Splice { start: items[i].start, end: items[i + 1].start, text: String::new() });
+            out.push(Splice {
+                start: items[i].start,
+                end: items[i + 1].start,
+                text: String::new(),
+            });
         }
     }
     if last_kept + 1 < n {
-        out.push(Splice { start: items[last_kept].end, end: items[n - 1].end, text: String::new() });
+        out.push(Splice {
+            start: items[last_kept].end,
+            end: items[n - 1].end,
+            text: String::new(),
+        });
     }
     out
 }

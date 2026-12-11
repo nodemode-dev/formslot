@@ -52,7 +52,11 @@ impl Agent {
 
     pub fn user_file(self, home: &Path) -> PathBuf {
         match self {
-            Agent::Codex => std::env::var_os("CODEX_HOME").filter(|v| !v.is_empty()).map(PathBuf::from).unwrap_or_else(|| home.join(".codex")).join("config.toml"),
+            Agent::Codex => std::env::var_os("CODEX_HOME")
+                .filter(|v| !v.is_empty())
+                .map(PathBuf::from)
+                .unwrap_or_else(|| home.join(".codex"))
+                .join("config.toml"),
             Agent::Cursor => home.join(".cursor").join("mcp.json"),
             Agent::Antigravity => home.join(".gemini").join("config").join("mcp_config.json"),
             Agent::Grok => home.join(".grok").join("config.toml"),
@@ -96,7 +100,11 @@ fn section(text: &str) -> Option<(usize, usize)> {
 }
 
 fn section_is_ours(body: &str) -> bool {
-    body.lines().skip(1).map(str::trim).filter(|l| !l.is_empty()).all(|l| l.starts_with("command =") || l == "args = [\"mcp\"]")
+    body.lines()
+        .skip(1)
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .all(|l| l.starts_with("command =") || l == "args = [\"mcp\"]")
 }
 
 fn toml_add(text: Option<&str>) -> (String, &'static str) {

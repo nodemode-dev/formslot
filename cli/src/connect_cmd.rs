@@ -53,7 +53,10 @@ pub fn run(args: &[String]) -> ExitCode {
     }
     let path = if user {
         let Some(home) = formslot_core::setup::home_dir() else {
-            return fail(format!("the home folder is not known ({} is not set)", if cfg!(windows) { "USERPROFILE" } else { "HOME" }));
+            return fail(format!(
+                "the home folder is not known ({} is not set)",
+                if cfg!(windows) { "USERPROFILE" } else { "HOME" }
+            ));
         };
         agent.user_file(&home)
     } else {
@@ -70,7 +73,10 @@ pub fn run(args: &[String]) -> ExitCode {
         Ok(line) => {
             println!("{line}");
             if !remove && !dry_run {
-                println!("{} reads this file the next time it starts; approve the formslot server there if it asks.", agent.title());
+                println!(
+                    "{} reads this file the next time it starts; approve the formslot server there if it asks.",
+                    agent.title()
+                );
             }
             ExitCode::SUCCESS
         }

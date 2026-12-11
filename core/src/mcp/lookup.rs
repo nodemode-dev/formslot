@@ -19,9 +19,7 @@ fn like(text: &str) -> String {
 
 pub fn corpus_names(conn: &Connection) -> Result<HashMap<i64, String>, String> {
     let mut stmt = conn.prepare("SELECT id, name FROM corpus").map_err(sql)?;
-    let rows = stmt
-        .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))
-        .map_err(sql)?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))).map_err(sql)?;
     let mut out = HashMap::new();
     for row in rows {
         let (id, name) = row.map_err(sql)?;
@@ -51,11 +49,7 @@ pub fn references(conn: &Connection, corpora: &[Target], symbol: &str) -> Result
                      ORDER BY from_path, line",
                 )
                 .map_err(sql)?;
-            collect_edges(
-                &mut stmt,
-                params![target.id, symbol, format!("%.{escaped}"), format!("%::{escaped}")],
-                &target.name,
-            )?
+            collect_edges(&mut stmt, params![target.id, symbol, format!("%.{escaped}"), format!("%::{escaped}")], &target.name)?
         };
         out.extend(rows);
     }
@@ -226,7 +220,9 @@ pub fn unit_exists(conn: &Connection, corpus: &Target, path: &str, qualified: &s
 pub fn corpus_with_path(conn: &Connection, corpora: &[Target], path: &str) -> Result<Option<Target>, String> {
     for target in corpora {
         let found: i64 = conn
-            .query_row("SELECT COUNT(*) FROM file WHERE corpus_id = ?1 AND path = ?2", params![target.id, path], |r| r.get(0))
+            .query_row("SELECT COUNT(*) FROM file WHERE corpus_id = ?1 AND path = ?2", params![target.id, path], |r| {
+                r.get(0)
+            })
             .map_err(sql)?;
         if found > 0 {
             return Ok(Some(target.clone()));

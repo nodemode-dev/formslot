@@ -95,44 +95,98 @@ fn family(language: &str) -> Family {
 }
 
 const JS_KEYWORDS: &[&str] = &[
-    "abstract", "as", "async", "await", "break", "case", "catch", "class", "const", "continue",
-    "debugger", "declare", "default", "delete", "do", "else", "enum", "export", "extends", "false",
-    "finally", "for", "function", "if", "implements", "import", "in", "instanceof", "interface",
-    "keyof", "let", "namespace", "new", "null", "of", "private", "protected", "public", "readonly",
-    "return", "satisfies", "static", "super", "switch", "this", "throw", "true", "try", "type",
-    "typeof", "undefined", "var", "void", "while", "with", "yield",
+    "abstract",
+    "as",
+    "async",
+    "await",
+    "break",
+    "case",
+    "catch",
+    "class",
+    "const",
+    "continue",
+    "debugger",
+    "declare",
+    "default",
+    "delete",
+    "do",
+    "else",
+    "enum",
+    "export",
+    "extends",
+    "false",
+    "finally",
+    "for",
+    "function",
+    "if",
+    "implements",
+    "import",
+    "in",
+    "instanceof",
+    "interface",
+    "keyof",
+    "let",
+    "namespace",
+    "new",
+    "null",
+    "of",
+    "private",
+    "protected",
+    "public",
+    "readonly",
+    "return",
+    "satisfies",
+    "static",
+    "super",
+    "switch",
+    "this",
+    "throw",
+    "true",
+    "try",
+    "type",
+    "typeof",
+    "undefined",
+    "var",
+    "void",
+    "while",
+    "with",
+    "yield",
 ];
 
 const PY_KEYWORDS: &[&str] = &[
-    "False", "None", "True", "and", "as", "assert", "async", "await", "break", "class", "continue",
-    "def", "del", "elif", "else", "except", "finally", "for", "from", "global", "if", "import",
-    "in", "is", "lambda", "nonlocal", "not", "or", "pass", "raise", "return", "try", "while",
-    "with", "yield",
+    "False", "None", "True", "and", "as", "assert", "async", "await", "break", "class", "continue", "def", "del", "elif", "else", "except",
+    "finally", "for", "from", "global", "if", "import", "in", "is", "lambda", "nonlocal", "not", "or", "pass", "raise", "return", "try",
+    "while", "with", "yield",
 ];
 
 const RS_KEYWORDS: &[&str] = &[
-    "Self", "as", "async", "await", "break", "const", "continue", "crate", "dyn", "else", "enum",
-    "extern", "false", "fn", "for", "if", "impl", "in", "let", "loop", "match", "mod", "move",
-    "mut", "pub", "ref", "return", "self", "static", "struct", "super", "trait", "true", "type",
-    "unsafe", "use", "where", "while",
+    "Self", "as", "async", "await", "break", "const", "continue", "crate", "dyn", "else", "enum", "extern", "false", "fn", "for", "if",
+    "impl", "in", "let", "loop", "match", "mod", "move", "mut", "pub", "ref", "return", "self", "static", "struct", "super", "trait",
+    "true", "type", "unsafe", "use", "where", "while",
 ];
 
 const CSS_KEYWORDS: &[&str] = &[
-    "and", "calc", "from", "import", "important", "keyframes", "media", "not", "only", "supports",
-    "to", "var",
+    "and",
+    "calc",
+    "from",
+    "import",
+    "important",
+    "keyframes",
+    "media",
+    "not",
+    "only",
+    "supports",
+    "to",
+    "var",
 ];
 
-const REGEX_AFTER: &[&str] = &[
-    "return", "typeof", "case", "in", "of", "delete", "void", "throw", "new", "else", "do",
-];
+const REGEX_AFTER: &[&str] = &["return", "typeof", "case", "in", "of", "delete", "void", "throw", "new", "else", "do"];
 
-const OPS3: &[&str] = &[
-    "...", "===", "!==", "**=", "<<=", ">>=", "&&=", "||=", "??=", "..=",
-];
+const OPS3: &[&str] = &["...", "===", "!==", "**=", "<<=", ">>=", "&&=", "||=", "??=", "..="];
 
 const OPS2: &[&str] = &[
-    "=>", "==", "!=", "<=", ">=", "&&", "||", "??", "?.", "++", "--", "+=", "-=", "*=", "/=",
-    "%=", "&=", "|=", "^=", "<<", ">>", "**", "::", "->", "..",
+    "=>", "==", "!=", "<=", ">=", "&&", "||", "??", "?.", "++", "--", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<", ">>", "**",
+    "::", "->", "..",
 ];
 
 fn keywords(f: Family) -> &'static [&'static str] {
@@ -379,10 +433,7 @@ pub fn tokenize(language: &str, text: &str) -> Vec<Token> {
             push(&mut out, if hex { "$num" } else { "$id" }, start, i);
             continue;
         }
-        let css_dash = f == Family::Css
-            && c == b'-'
-            && i + 1 < n
-            && (ident_start(b[i + 1]) || b[i + 1] == b'-');
+        let css_dash = f == Family::Css && c == b'-' && i + 1 < n && (ident_start(b[i + 1]) || b[i + 1] == b'-');
         if ident_start(c) || css_dash {
             let mut j = i + 1;
             while j < n && word_part(f, b[j]) {
@@ -390,11 +441,7 @@ pub fn tokenize(language: &str, text: &str) -> Vec<Token> {
             }
             let word = String::from_utf8_lossy(&b[i..j]).into_owned();
             let next = if j < n { b[j] } else { 0 };
-            if f == Family::Py
-                && word.len() <= 2
-                && word.bytes().all(|x| b"rRbBfFuU".contains(&x))
-                && (next == b'"' || next == b'\'')
-            {
+            if f == Family::Py && word.len() <= 2 && word.bytes().all(|x| b"rRbBfFuU".contains(&x)) && (next == b'"' || next == b'\'') {
                 i = j;
                 continue;
             }
@@ -457,10 +504,7 @@ fn shingle_hashes(tokens: &[Token]) -> Vec<u64> {
     if hashes.len() < SHINGLE {
         return Vec::new();
     }
-    hashes
-        .windows(SHINGLE)
-        .map(|w| w.iter().fold(SEED, |h, &t| mix(h.rotate_left(7) ^ t)))
-        .collect()
+    hashes.windows(SHINGLE).map(|w| w.iter().fold(SEED, |h, &t| mix(h.rotate_left(7) ^ t))).collect()
 }
 
 fn permutations() -> &'static Vec<(u64, u64)> {
@@ -552,7 +596,14 @@ pub fn fingerprint(language: &str, text: &str, spans: &[Span]) -> Vec<Print> {
             } else {
                 (Vec::new(), Vec::new())
             };
-            Print { idx, raw_hash, norm_hash, tokens: count, minhash: mh, winnow: wn }
+            Print {
+                idx,
+                raw_hash,
+                norm_hash,
+                tokens: count,
+                minhash: mh,
+                winnow: wn,
+            }
         })
         .collect()
 }
@@ -566,9 +617,7 @@ fn encode_u64(values: &[u64]) -> Vec<u8> {
 }
 
 fn decode_u32(blob: &[u8]) -> Vec<u32> {
-    blob.chunks_exact(4)
-        .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
-        .collect()
+    blob.chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect()
 }
 
 fn decode_u64(blob: &[u8]) -> Vec<u64> {
@@ -590,11 +639,8 @@ pub fn store(conn: &Connection, object_format: &str, oid: &str, prints: &[Print]
 }
 
 fn write_prints(conn: &Connection, object_format: &str, oid: &str, prints: &[Print]) -> crate::Result<()> {
-    conn.execute(
-        "DELETE FROM unit_print WHERE object_format = ?1 AND oid = ?2",
-        params![object_format, oid],
-    )
-    .map_err(sql)?;
+    conn.execute("DELETE FROM unit_print WHERE object_format = ?1 AND oid = ?2", params![object_format, oid])
+        .map_err(sql)?;
     {
         let mut stmt = conn
             .prepare_cached(
@@ -706,9 +752,7 @@ fn load_signature(conn: &Connection, occ: &Occ) -> crate::Result<(Vec<u32>, Vec<
     let mut stmt = conn
         .prepare_cached("SELECT minhash, winnow FROM unit_print WHERE object_format = ?1 AND oid = ?2 AND idx = ?3")
         .map_err(sql)?;
-    let (m, w): (Vec<u8>, Vec<u8>) = stmt
-        .query_row(params![occ.format, occ.oid, occ.idx], |r| Ok((r.get(0)?, r.get(1)?)))
-        .map_err(sql)?;
+    let (m, w): (Vec<u8>, Vec<u8>) = stmt.query_row(params![occ.format, occ.oid, occ.idx], |r| Ok((r.get(0)?, r.get(1)?))).map_err(sql)?;
     Ok((decode_u32(&m), decode_u64(&w)))
 }
 
@@ -716,16 +760,20 @@ fn same_place(a: &Occ, b: &Occ) -> bool {
     a.corpus == b.corpus && a.path == b.path && a.start <= b.end && b.start <= a.end
 }
 
-fn insert_pair(
-    stmt: &mut rusqlite::CachedStatement<'_>,
-    tier: &str,
-    score: f64,
-    a: &Occ,
-    b: &Occ,
-) -> crate::Result<()> {
+fn insert_pair(stmt: &mut rusqlite::CachedStatement<'_>, tier: &str, score: f64, a: &Occ, b: &Occ) -> crate::Result<()> {
     stmt.execute(params![
-        tier, score, a.corpus, a.path, a.qualified, a.start, a.end, b.corpus, b.path, b.qualified,
-        b.start, b.end
+        tier,
+        score,
+        a.corpus,
+        a.path,
+        a.qualified,
+        a.start,
+        a.end,
+        b.corpus,
+        b.path,
+        b.qualified,
+        b.start,
+        b.end
     ])
     .map_err(sql)?;
     Ok(())
@@ -769,10 +817,7 @@ pub fn link(conn: &Connection) -> crate::Result<LinkStats> {
 fn link_all(conn: &Connection) -> crate::Result<LinkStats> {
     let begin = Instant::now();
     let mut stats = LinkStats::default();
-    let occs: Vec<Occ> = load_occs(conn, None)?
-        .into_iter()
-        .filter(|o| o.tokens >= MIN_GROUP_TOKENS)
-        .collect();
+    let occs: Vec<Occ> = load_occs(conn, None)?.into_iter().filter(|o| o.tokens >= MIN_GROUP_TOKENS).collect();
     stats.units = occs.len();
     let tx = conn;
     tx.execute_batch("DELETE FROM clone_member; DELETE FROM clone_group; DELETE FROM clone_pair;")
@@ -804,19 +849,14 @@ fn link_all(conn: &Connection) -> crate::Result<LinkStats> {
         }
         stats.classes = by_norm.len();
 
-        let mut raw_groups: Vec<(&str, Vec<usize>)> =
-            by_raw.into_iter().filter(|(_, v)| v.len() >= 2).collect();
+        let mut raw_groups: Vec<(&str, Vec<usize>)> = by_raw.into_iter().filter(|(_, v)| v.len() >= 2).collect();
         raw_groups.sort_by(|a, b| a.0.cmp(b.0));
         for (hash, members) in &raw_groups {
-            group_stmt
-                .execute(params!["T1", hash, members.len() as i64])
-                .map_err(sql)?;
+            group_stmt.execute(params!["T1", hash, members.len() as i64]).map_err(sql)?;
             let gid = tx.last_insert_rowid();
             for &m in members {
                 let o = &occs[m];
-                member_stmt
-                    .execute(params![gid, o.corpus, o.path, o.qualified, o.start, o.end])
-                    .map_err(sql)?;
+                member_stmt.execute(params![gid, o.corpus, o.path, o.qualified, o.start, o.end]).map_err(sql)?;
             }
             stats.groups_t1 += 1;
             for (a, b) in group_edges(members, &occs) {
@@ -829,11 +869,7 @@ fn link_all(conn: &Connection) -> crate::Result<LinkStats> {
             }
         }
 
-        let mut norm_groups: Vec<(&str, Vec<usize>)> = by_norm
-            .iter()
-            .filter(|(_, v)| v.len() >= 2)
-            .map(|(k, v)| (*k, v.clone()))
-            .collect();
+        let mut norm_groups: Vec<(&str, Vec<usize>)> = by_norm.iter().filter(|(_, v)| v.len() >= 2).map(|(k, v)| (*k, v.clone())).collect();
         norm_groups.sort_by(|a, b| a.0.cmp(b.0));
         for (hash, members) in &norm_groups {
             let mut reps: Vec<usize> = Vec::new();
@@ -846,15 +882,11 @@ fn link_all(conn: &Connection) -> crate::Result<LinkStats> {
             if reps.len() < 2 {
                 continue;
             }
-            group_stmt
-                .execute(params!["T2", hash, members.len() as i64])
-                .map_err(sql)?;
+            group_stmt.execute(params!["T2", hash, members.len() as i64]).map_err(sql)?;
             let gid = tx.last_insert_rowid();
             for &m in members {
                 let o = &occs[m];
-                member_stmt
-                    .execute(params![gid, o.corpus, o.path, o.qualified, o.start, o.end])
-                    .map_err(sql)?;
+                member_stmt.execute(params![gid, o.corpus, o.path, o.qualified, o.start, o.end]).map_err(sql)?;
             }
             stats.groups_t2 += 1;
             for (a, b) in group_edges(&reps, &occs) {
@@ -872,9 +904,7 @@ fn link_all(conn: &Connection) -> crate::Result<LinkStats> {
             let eligible: Vec<usize> = members
                 .iter()
                 .copied()
-                .filter(|&m| {
-                    occs[m].tokens as u32 >= MIN_TOKENS && !SMALL_KINDS.contains(&occs[m].kind.as_str())
-                })
+                .filter(|&m| occs[m].tokens as u32 >= MIN_TOKENS && !SMALL_KINDS.contains(&occs[m].kind.as_str()))
                 .collect();
             if !eligible.is_empty() {
                 classes.push((*norm, eligible));
@@ -983,11 +1013,7 @@ pub fn drift(conn: &Connection, a: i64, b: i64) -> crate::Result<Vec<DriftRow>> 
     for ua in &side_a {
         let named: Vec<usize> = by_name.get(ua.qualified.as_str()).cloned().unwrap_or_default();
         let by_name_hit = !ua.qualified.is_empty() && !named.is_empty();
-        let candidates: Vec<usize> = if by_name_hit {
-            named
-        } else {
-            by_path.get(ua.path.as_str()).cloned().unwrap_or_default()
-        };
+        let candidates: Vec<usize> = if by_name_hit { named } else { by_path.get(ua.path.as_str()).cloned().unwrap_or_default() };
         let mut best: Option<(u8, f64, bool, usize, &'static str)> = None;
         for ci in candidates {
             let ub = side_b[ci];
@@ -1005,9 +1031,7 @@ pub fn drift(conn: &Connection, a: i64, b: i64) -> crate::Result<Vec<DriftRow>> 
             let same_path = ua.path == ub.path;
             let better = match &best {
                 None => true,
-                Some((r, s, p, _, _)) => {
-                    rank < *r || (rank == *r && (score > *s || (score == *s && same_path && !*p)))
-                }
+                Some((r, s, p, _, _)) => rank < *r || (rank == *r && (score > *s || (score == *s && same_path && !*p))),
             };
             if better {
                 best = Some((rank, score, same_path, ci, state));

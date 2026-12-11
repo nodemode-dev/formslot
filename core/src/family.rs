@@ -32,10 +32,8 @@ fn sql(e: rusqlite::Error) -> String {
 }
 
 pub fn load_family_json(path: &Path) -> crate::Result<Vec<FamilyApp>> {
-    let text = std::fs::read_to_string(path)
-        .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
-    let file: FamilyFile = serde_json::from_str(&text)
-        .map_err(|e| format!("{} is not a family list: {e}", path.display()))?;
+    let text = std::fs::read_to_string(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+    let file: FamilyFile = serde_json::from_str(&text).map_err(|e| format!("{} is not a family list: {e}", path.display()))?;
     if file.format != FAMILY_FORMAT {
         return Err(format!("unexpected family format {}", file.format).into());
     }
@@ -50,9 +48,7 @@ pub fn load_family_json(path: &Path) -> crate::Result<Vec<FamilyApp>> {
 pub fn read_family(store: &Store) -> crate::Result<Vec<FamilyApp>> {
     let mut stmt = store
         .conn()
-        .prepare(
-            "SELECT id, app, name, kind, summary, repository, launcher, state FROM family ORDER BY id",
-        )
+        .prepare("SELECT id, app, name, kind, summary, repository, launcher, state FROM family ORDER BY id")
         .map_err(sql)?;
     let rows = stmt
         .query_map([], |r| {
@@ -82,16 +78,7 @@ pub fn write_family(store: &mut Store, apps: &[FamilyApp]) -> crate::Result<()> 
         tx.execute(
             "INSERT INTO family (id, app, name, kind, summary, repository, launcher, state) \
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
-            params![
-                app.id,
-                app.app,
-                app.name,
-                app.kind,
-                app.summary,
-                app.repository,
-                app.launcher,
-                app.state
-            ],
+            params![app.id, app.app, app.name, app.kind, app.summary, app.repository, app.launcher, app.state],
         )
         .map_err(sql)?;
     }

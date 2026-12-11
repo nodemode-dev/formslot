@@ -25,13 +25,12 @@ pub fn add(args: &[String]) -> ExitCode {
     let Some(name) = args.get(at + 1).filter(|v| !v.starts_with("--")).cloned() else {
         return fail("--name needs a value".into());
     };
-    let rest: Vec<String> = args
+    let rest: Vec<String> = args.iter().enumerate().filter(|(i, _)| *i != at && *i != at + 1).map(|(_, a)| a.clone()).collect();
+    let Some(path) = rest
         .iter()
-        .enumerate()
-        .filter(|(i, _)| *i != at && *i != at + 1)
-        .map(|(_, a)| a.clone())
-        .collect();
-    let Some(path) = rest.iter().find(|a| !a.starts_with("--") && Some(a.as_str()) != option(&rest, "--ref").as_deref()).cloned() else {
+        .find(|a| !a.starts_with("--") && Some(a.as_str()) != option(&rest, "--ref").as_deref())
+        .cloned()
+    else {
         return fail("add needs a path: formslot add <path> [--name <name>] [--ref <rev>]".into());
     };
     let rev = option(&rest, "--ref").unwrap_or_else(|| "HEAD".into());
@@ -70,21 +69,19 @@ pub fn run(args: &[String]) -> ExitCode {
             _ => fail("usage: formslot corpus rename <old> <new>".into()),
         },
         Some("move") => match (args.get(1), args.get(2), args.len()) {
-            (Some(name), Some(path), 3) => {
-                match open().and_then(|mut store| corpus::relocate(&mut store, name, &PathBuf::from(path))) {
-                    Ok(found) => {
-                        println!(
-                            "{} now at {} · remote {} · run: formslot reindex {}",
-                            found.name,
-                            found.path,
-                            found.remote.as_deref().unwrap_or("none"),
-                            found.name
-                        );
-                        ExitCode::SUCCESS
-                    }
-                    Err(e) => fail(e),
+            (Some(name), Some(path), 3) => match open().and_then(|mut store| corpus::relocate(&mut store, name, &PathBuf::from(path))) {
+                Ok(found) => {
+                    println!(
+                        "{} now at {} · remote {} · run: formslot reindex {}",
+                        found.name,
+                        found.path,
+                        found.remote.as_deref().unwrap_or("none"),
+                        found.name
+                    );
+                    ExitCode::SUCCESS
                 }
-            }
+                Err(e) => fail(e),
+            },
             _ => fail("usage: formslot corpus move <name> <new-path>".into()),
         },
         Some("list") => match open().and_then(|store| corpus::list(&store)) {

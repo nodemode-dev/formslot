@@ -91,7 +91,9 @@ pub fn text_result(blocks: Vec<String>, structured: Option<Value>) -> Value {
             block.truncate(cut);
             left = 0;
         }
-        let note = format!("\n[truncated by formslot: the result is held under {CAP_TOKENS} tokens (estimate ceil(bytes / 3.6)); narrow the call or use a cursor]");
+        let note = format!(
+            "\n[truncated by formslot: the result is held under {CAP_TOKENS} tokens (estimate ceil(bytes / 3.6)); narrow the call or use a cursor]"
+        );
         if let Some(last) = blocks.iter_mut().rev().find(|b| !b.is_empty()) {
             last.push_str(&note);
         } else {
@@ -161,7 +163,11 @@ pub fn listing(plan: Listing, total: usize, render: &mut dyn FnMut(usize) -> Ite
     structured["returned"] = json!(data.len());
     structured["next_cursor"] = json!(next);
     if next.is_some() {
-        structured["more"] = json!(format!("{} more {}; call again with the same arguments and cursor set to next_cursor", total - index, plan.noun));
+        structured["more"] = json!(format!(
+            "{} more {}; call again with the same arguments and cursor set to next_cursor",
+            total - index,
+            plan.noun
+        ));
     }
     structured[plan.key] = Value::Array(data);
     Ok(text_result(vec![text], Some(structured)))

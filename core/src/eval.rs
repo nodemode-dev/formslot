@@ -277,11 +277,7 @@ fn median(values: &mut [f64]) -> f64 {
     }
     values.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
     let mid = values.len() / 2;
-    if values.len() % 2 == 1 {
-        values[mid]
-    } else {
-        (values[mid - 1] + values[mid]) / 2.0
-    }
+    if values.len() % 2 == 1 { values[mid] } else { (values[mid - 1] + values[mid]) / 2.0 }
 }
 
 fn discount(rank: usize) -> f64 {
@@ -446,17 +442,10 @@ fn in_pack(pack: &Pack, entries: &[Entry], conn: &Connection, corpus_id: i64, wi
     let spans = excerpt_spans(p2);
     let units = unit_lines(p1);
     let cards = card_files(p1);
-    let memory_lines: String = p2
-        .lines()
-        .filter(|l| l.starts_with("- ["))
-        .collect::<Vec<_>>()
-        .join("\n")
-        .to_lowercase();
+    let memory_lines: String = p2.lines().filter(|l| l.starts_with("- [")).collect::<Vec<_>>().join("\n").to_lowercase();
     let p0 = pack.parts.p0.text.to_lowercase();
     entries.iter().any(|entry| match entry {
-        Entry::File(path) => {
-            spans.iter().any(|s| s.0 == *path) || units.iter().any(|u| u.0 == *path) || cards.iter().any(|c| c == path)
-        }
+        Entry::File(path) => spans.iter().any(|s| s.0 == *path) || units.iter().any(|u| u.0 == *path) || cards.iter().any(|c| c == path),
         Entry::Symbol(sym) => {
             let Some((path, qualified)) = sym.split_once('#') else { return false };
             if units.iter().any(|u| u.0 == path && u.1 == qualified) {
@@ -472,9 +461,7 @@ fn in_pack(pack: &Pack, entries: &[Entry], conn: &Connection, corpus_id: i64, wi
                 .query_map(params![corpus_id, path, qualified], |r| Ok((r.get(0)?, r.get(1)?)))
                 .map(|m| m.flatten().collect())
                 .unwrap_or_default();
-            spans
-                .iter()
-                .any(|s| s.0 == path && rows.iter().any(|(a, b)| s.1 <= *b && s.2 >= *a))
+            spans.iter().any(|s| s.0 == path && rows.iter().any(|(a, b)| s.1 <= *b && s.2 >= *a))
         }
         Entry::Slot(id) => pack.slots.iter().any(|s| s.id == *id),
         Entry::Memory(phrase) => memory_lines.contains(phrase.as_str()) || (with_p0 && p0.contains(phrase.as_str())),
@@ -488,14 +475,7 @@ fn run_formslot(store: &mut Store, gold: &[Gold], targets: &[Target], ks: &[usiz
     run_fused(Arm::Formslot, store, gold, targets, ks, &mut none)
 }
 
-fn run_fused(
-    arm: Arm,
-    store: &mut Store,
-    gold: &[Gold],
-    targets: &[Target],
-    ks: &[usize],
-    extra: ExtraLists,
-) -> crate::Result<ArmReport> {
+fn run_fused(arm: Arm, store: &mut Store, gold: &[Gold], targets: &[Target], ks: &[usize], extra: ExtraLists) -> crate::Result<ArmReport> {
     let mut memo = Memo { cache: HashMap::new() };
     let mut outcomes = Vec::new();
     for item in gold {
@@ -531,8 +511,12 @@ fn run_fused(
         });
     }
     let method = match arm {
-        Arm::Dense => format!("the fused search ranking with the dense list (search::retrieve_with) and the T4 pack at {PACK_BUDGET} tokens; latency includes embedding the task"),
-        _ => format!("the fused search ranking and the T4 pack at {PACK_BUDGET} tokens; tokens are the pack's sent count; latency is search plus pack"),
+        Arm::Dense => format!(
+            "the fused search ranking with the dense list (search::retrieve_with) and the T4 pack at {PACK_BUDGET} tokens; latency includes embedding the task"
+        ),
+        _ => format!(
+            "the fused search ranking and the T4 pack at {PACK_BUDGET} tokens; tokens are the pack's sent count; latency is search plus pack"
+        ),
     };
     Ok(finish(arm, method, outcomes, ks))
 }
@@ -566,13 +550,7 @@ fn run_dense(store: &mut Store, gold: &[Gold], targets: &[Target], ks: &[usize])
             .into_iter()
             .next()
             .ok_or_else(|| "dense: the query gave no vector".to_string())?;
-        let out = dense::vectors::nearest(
-            conn,
-            std::slice::from_ref(target),
-            Some(target.id),
-            &vector,
-            dense::vectors::POOL_DENSE,
-        )?;
+        let out = dense::vectors::nearest(conn, std::slice::from_ref(target), Some(target.id), &vector, dense::vectors::POOL_DENSE)?;
         Ok(vec![(1.0, out)])
     };
     match run_fused(Arm::Dense, store, gold, targets, ks, &mut extra) {
@@ -606,7 +584,9 @@ fn tree_clean(path: &str, head: &str) -> bool {
 fn code_file(path: &str) -> bool {
     let lower = path.to_lowercase();
     let ext = lower.rsplit_once('.').map(|(_, e)| e).unwrap_or("");
-    !lower.starts_with("licenses/") && !lower.contains("/licenses/") && !lower.ends_with("hashout_log.md")
+    !lower.starts_with("licenses/")
+        && !lower.contains("/licenses/")
+        && !lower.ends_with("hashout_log.md")
         && !matches!(ext, "md" | "mdx" | "txt" | "html" | "json" | "lock" | "svg" | "csv" | "rst")
 }
 
@@ -653,11 +633,7 @@ impl Walk {
             .map(|e| (e.path, e.oid))
             .collect();
         let blobs = repo.blob_reader()?;
-        Ok(Walk {
-            files,
-            blobs: Some(blobs),
-            cache: HashMap::new(),
-        })
+        Ok(Walk { files, blobs: Some(blobs), cache: HashMap::new() })
     }
 
     fn bytes(&mut self, oid: &str) -> Option<&Vec<u8>> {
@@ -757,7 +733,9 @@ fn run_baseline(store: &Store, gold: &[Gold], targets: &[Target], ks: &[usize]) 
     }
     let how = match (used_rg, used_walk, rg) {
         (true, false, Some(v)) => format!("{v} over the clean checkout at the indexed commit"),
-        (false, true, _) => "the built-in walk over the indexed files read from git at the indexed commit (ripgrep was not used)".to_string(),
+        (false, true, _) => {
+            "the built-in walk over the indexed files read from git at the indexed commit (ripgrep was not used)".to_string()
+        }
         (true, true, Some(v)) => format!("{v} where the checkout was clean at the indexed commit, the built-in git walk otherwise"),
         _ => "no search ran".to_string(),
     };
@@ -805,10 +783,7 @@ pub fn run(store: &mut Store, gold: Vec<Gold>, gold_path: &str, corpus: Option<&
     for g in &gold {
         *kind_counts.entry(g.kind.clone()).or_default() += 1;
     }
-    let kind_counts = KINDS
-        .iter()
-        .map(|k| (k.to_string(), kind_counts.get(*k).copied().unwrap_or(0)))
-        .collect();
+    let kind_counts = KINDS.iter().map(|k| (k.to_string(), kind_counts.get(*k).copied().unwrap_or(0))).collect();
     let mut reports = Vec::new();
     for arm in arms {
         reports.push(match arm {
@@ -944,7 +919,10 @@ pub fn gates(report: &Report) -> Gates {
         Some(r) => {
             let verdict = if r >= GATE_RECALL { "met" } else { "not met" };
             let with_p0 = formslot.and_then(|f| f.budget_p0).map(pct).unwrap_or_else(|| "-".to_string());
-            let base = baseline.and_then(|b| b.budget).map(|v| format!("the baseline reaches {} with its top {BASELINE_READ} files", pct(v))).unwrap_or_else(|| "the baseline arm was not run".to_string());
+            let base = baseline
+                .and_then(|b| b.budget)
+                .map(|v| format!("the baseline reaches {} with its top {BASELINE_READ} files", pct(v)))
+                .unwrap_or_else(|| "the baseline arm was not run".to_string());
             lines.push(format!(
                 "Recall@4k at least {GATE_RECALL:.2}: measured, {verdict}. {} of the gold tasks have an expected item in the {PACK_BUDGET}-token pack outside the stable prefix and the echoed task (with the prefix counted: {with_p0}); {base}.",
             pct(r)
@@ -964,7 +942,12 @@ pub fn gates(report: &Report) -> Gates {
 pub fn markdown(report: &Report) -> String {
     let mut out = String::new();
     out.push_str("# formslot evaluation\n\n");
-    out.push_str(&format!("formslot {} · gold set `{}` · {} tasks\n\n", crate::VERSION, report.gold_path, report.total));
+    out.push_str(&format!(
+        "formslot {} · gold set `{}` · {} tasks\n\n",
+        crate::VERSION,
+        report.gold_path,
+        report.total
+    ));
     out.push_str("## Set\n\n");
     let kinds: Vec<String> = report.kind_counts.iter().map(|(k, n)| format!("{k} {n}")).collect();
     out.push_str(&format!("- kinds: {}\n", kinds.join(", ")));

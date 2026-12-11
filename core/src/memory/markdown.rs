@@ -175,22 +175,14 @@ pub fn table_rows(text: &str) -> Vec<Row> {
         if !t.starts_with('|') {
             continue;
         }
-        let cells: Vec<String> = t
-            .trim_matches('|')
-            .split('|')
-            .map(|c| c.trim().to_string())
-            .collect();
+        let cells: Vec<String> = t.trim_matches('|').split('|').map(|c| c.trim().to_string()).collect();
         if cells.iter().all(|c| c.chars().all(|ch| ch == '-' || ch == ':' || ch == ' ')) {
             continue;
         }
         if cells.iter().filter(|c| !c.is_empty()).count() < 2 {
             continue;
         }
-        out.push(Row {
-            line: index + 1,
-            cells,
-            trail: trail.clone(),
-        });
+        out.push(Row { line: index + 1, cells, trail: trail.clone() });
     }
     out
 }

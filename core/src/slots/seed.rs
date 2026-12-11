@@ -40,9 +40,7 @@ fn collect(dir: &Path, out: &mut Vec<PathBuf>) -> crate::Result<()> {
         if kind.is_dir() {
             collect(&path, out)?;
         } else if path.extension().is_some_and(|x| x == "json")
-            && !path
-                .file_name()
-                .is_some_and(|n| IGNORED.contains(&n.to_string_lossy().as_ref()))
+            && !path.file_name().is_some_and(|n| IGNORED.contains(&n.to_string_lossy().as_ref()))
         {
             out.push(path);
         }
@@ -92,10 +90,7 @@ pub fn seed(store: &mut Store, dir: &Path) -> crate::Result<SeedReport> {
         }
         if manifest::status_of(&value) != "proposed" {
             line.outcome = "rejected".to_string();
-            line.detail = format!(
-                "status is '{}'; seeds arrive as proposed and only the owner confirms",
-                manifest::status_of(&value)
-            );
+            line.detail = format!("status is '{}'; seeds arrive as proposed and only the owner confirms", manifest::status_of(&value));
             report.rejected += 1;
             report.lines.push(line);
             continue;
@@ -107,10 +102,7 @@ pub fn seed(store: &mut Store, dir: &Path) -> crate::Result<SeedReport> {
                     report.unchanged += 1;
                 } else {
                     line.outcome = "skipped".to_string();
-                    line.detail = format!(
-                        "already stored as {}; use slot propose to replace a proposal",
-                        existing.status
-                    );
+                    line.detail = format!("already stored as {}; use slot propose to replace a proposal", existing.status);
                     report.skipped += 1;
                 }
             }

@@ -8,8 +8,7 @@ use super::markdown;
 pub const MAX_ANCHORS: usize = 16;
 
 static FILE_PATTERN: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"[A-Za-z0-9_./\-\[\]]+\.(?:ts|tsx|js|mjs|py|rs|css|html|json|toml|md|sql|wgsl|sh|yaml|yml)\b")
-        .expect("file pattern")
+    Regex::new(r"[A-Za-z0-9_./\-\[\]]+\.(?:ts|tsx|js|mjs|py|rs|css|html|json|toml|md|sql|wgsl|sh|yaml|yml)\b").expect("file pattern")
 });
 static IDENT_PATTERN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[A-Za-z_][A-Za-z0-9_]*").expect("identifier pattern"));
 static SPAN_PATTERN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"`([^`\n]{1,60})`").expect("span pattern"));
@@ -32,13 +31,7 @@ pub struct Entry {
 }
 
 fn clean_path(raw: &str) -> String {
-    raw.trim()
-        .trim_matches('`')
-        .split_whitespace()
-        .next()
-        .unwrap_or("")
-        .trim_matches('`')
-        .to_string()
+    raw.trim().trim_matches('`').split_whitespace().next().unwrap_or("").trim_matches('`').to_string()
 }
 
 fn clean_symbol(raw: &str) -> String {
@@ -111,10 +104,7 @@ fn resolve(token: &str, log_dir: &str, previous: Option<&str>, units: &Units) ->
     let base = token.rsplit('/').next().unwrap_or(token);
     let hits = units.by_base.get(base)?;
     let suffix = format!("/{token}");
-    let matching: Vec<&String> = hits
-        .iter()
-        .filter(|p| p.ends_with(&suffix) || p.as_str() == token)
-        .collect();
+    let matching: Vec<&String> = hits.iter().filter(|p| p.ends_with(&suffix) || p.as_str() == token).collect();
     if matching.len() == 1 {
         return Some(matching[0].clone());
     }
@@ -214,10 +204,7 @@ fn legacy_anchors(title: &str, level: usize, body: &str, log_dir: &str, units: &
         let Some(list) = units.units.get(path) else { continue };
         for (qualified, name) in list {
             let wanted = normal_symbol(qualified);
-            let rank = names
-                .iter()
-                .zip(&normal_names)
-                .position(|(n, normal)| n == name || *normal == wanted);
+            let rank = names.iter().zip(&normal_names).position(|(n, normal)| n == name || *normal == wanted);
             if let Some(rank) = rank {
                 let anchor = format!("{path}#{qualified}");
                 if !hits.iter().any(|(_, a)| a == &anchor) {
@@ -268,8 +255,7 @@ pub fn parse(text: &str, log_path: &str, units: &Units) -> Vec<Entry> {
         }
         let legacy = !has_refers;
         if legacy {
-            let qualifies = version.is_match(&section.title)
-                || (section.level == 3 && section.title.contains(" · "));
+            let qualifies = version.is_match(&section.title) || (section.level == 3 && section.title.contains(" · "));
             if !qualifies {
                 continue;
             }

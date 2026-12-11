@@ -5,10 +5,7 @@ use std::path::PathBuf;
 pub const DEFAULT_PORT: u16 = 5645;
 
 pub fn port() -> u16 {
-    env::var("FORMSLOT_PORT")
-        .ok()
-        .and_then(|v| v.trim().parse::<u16>().ok())
-        .unwrap_or(DEFAULT_PORT)
+    env::var("FORMSLOT_PORT").ok().and_then(|v| v.trim().parse::<u16>().ok()).unwrap_or(DEFAULT_PORT)
 }
 
 fn home() -> PathBuf {

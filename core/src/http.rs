@@ -79,7 +79,11 @@ fn reason(status: u16) -> &'static str {
 
 impl Reply {
     pub fn json(status: u16, value: &Value) -> Reply {
-        Reply { status, body: value.to_string().into_bytes(), headers: Vec::new() }
+        Reply {
+            status,
+            body: value.to_string().into_bytes(),
+            headers: Vec::new(),
+        }
     }
 
     pub fn with_header(mut self, name: &str, value: &str) -> Reply {
@@ -224,7 +228,10 @@ fn read_request(stream: &TcpStream) -> std::result::Result<Head, Reply> {
             }
         }
     }
-    Ok(Head { request: Request { method, path, query, body, headers: HashMap::new() }, headers })
+    Ok(Head {
+        request: Request { method, path, query, body, headers: HashMap::new() },
+        headers,
+    })
 }
 
 fn write_reply(mut stream: &TcpStream, reply: &Reply) {
@@ -264,7 +271,12 @@ fn refuse(reason: &str, status: u16, code: &str, message: &str) -> Reply {
 fn handle(head: Head, port: u16, token: &str, route: fn(&Request) -> Reply) -> Reply {
     let Head { mut request, mut headers } = head;
     if !headers.get("host").is_some_and(|host| host_ok(host, port)) {
-        return refuse("host", 421, "wrong_host", "The Host header must be 127.0.0.1 or localhost with this service's port.");
+        return refuse(
+            "host",
+            421,
+            "wrong_host",
+            "The Host header must be 127.0.0.1 or localhost with this service's port.",
+        );
     }
     if headers.get("origin").is_some_and(|origin| !origin_ok(origin, port)) {
         return refuse("origin", 403, "wrong_origin", "The Origin header is not this computer.");
@@ -300,7 +312,10 @@ pub fn start(port: u16, token: String, route: fn(&Request) -> Reply) -> Result<S
                     let _ = stream.set_write_timeout(Some(WRITE_TIMEOUT));
                     let Some(slot) = Slot::take() else {
                         log::record("http-refused", json!({ "reason": "busy", "status": 503 }));
-                        write_reply(&stream, &Reply::error(503, "busy", "Too many connections are open; try again shortly.").with_header("Retry-After", "1"));
+                        write_reply(
+                            &stream,
+                            &Reply::error(503, "busy", "Too many connections are open; try again shortly.").with_header("Retry-After", "1"),
+                        );
                         continue;
                     };
                     let token = Arc::clone(&token);

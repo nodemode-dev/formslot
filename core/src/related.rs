@@ -70,11 +70,7 @@ pub fn kind_family(kind: &str) -> &str {
 }
 
 pub fn normalise_name(name: &str) -> String {
-    let mut out: String = name
-        .chars()
-        .filter(|c| *c != '_' && *c != '-')
-        .flat_map(|c| c.to_lowercase())
-        .collect();
+    let mut out: String = name.chars().filter(|c| *c != '_' && *c != '-').flat_map(|c| c.to_lowercase()).collect();
     for (from, to) in SPELLING {
         if out.contains(from) {
             out = out.replace(from, to);
@@ -95,9 +91,7 @@ pub fn built(conn: &Connection) -> crate::Result<bool> {
 }
 
 fn decode(blob: &[u8]) -> Vec<u32> {
-    blob.chunks_exact(4)
-        .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
-        .collect()
+    blob.chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect()
 }
 
 fn mix(mut x: u64) -> u64 {
@@ -107,9 +101,7 @@ fn mix(mut x: u64) -> u64 {
 }
 
 fn band_key(rows: &[u32], family: &str) -> u64 {
-    let seed = family
-        .bytes()
-        .fold(0x6A09_E667_F3BC_C908u64, |h, b| mix(h.rotate_left(7) ^ b as u64));
+    let seed = family.bytes().fold(0x6A09_E667_F3BC_C908u64, |h, b| mix(h.rotate_left(7) ^ b as u64));
     rows.iter().fold(seed, |h, &v| mix(h.rotate_left(11) ^ v as u64))
 }
 
@@ -133,7 +125,17 @@ fn load_units(conn: &Connection) -> crate::Result<Vec<Unit>> {
             let qualified: String = r.get(3)?;
             let name: String = r.get(4)?;
             let blob: Vec<u8> = r.get(8)?;
-            Ok((kind, qualified, name, r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(5)?, r.get::<_, i64>(6)?, r.get::<_, String>(7)?, blob))
+            Ok((
+                kind,
+                qualified,
+                name,
+                r.get::<_, i64>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, i64>(5)?,
+                r.get::<_, i64>(6)?,
+                r.get::<_, String>(7)?,
+                blob,
+            ))
         })
         .map_err(sql)?;
     let mut out = Vec::new();
@@ -190,9 +192,7 @@ fn clone_pairs(conn: &Connection, units: &[Unit]) -> crate::Result<HashSet<(usiz
         index.insert((u.corpus, u.path.as_str(), u.qualified.as_str(), u.start), i);
     }
     let mut stmt = conn
-        .prepare(
-            "SELECT a_corpus, a_path, a_qualified, a_start, b_corpus, b_path, b_qualified, b_start FROM clone_pair",
-        )
+        .prepare("SELECT a_corpus, a_path, a_qualified, a_start, b_corpus, b_path, b_qualified, b_start FROM clone_pair")
         .map_err(sql)?;
     let rows = stmt
         .query_map([], |r| {
@@ -220,15 +220,19 @@ fn clone_pairs(conn: &Connection, units: &[Unit]) -> crate::Result<HashSet<(usiz
     Ok(out)
 }
 
-fn insert(
-    stmt: &mut rusqlite::CachedStatement<'_>,
-    reason: &str,
-    score: f64,
-    a: &Unit,
-    b: &Unit,
-) -> crate::Result<()> {
+fn insert(stmt: &mut rusqlite::CachedStatement<'_>, reason: &str, score: f64, a: &Unit, b: &Unit) -> crate::Result<()> {
     stmt.execute(params![
-        reason, score, a.corpus, a.path, a.qualified, a.start, a.end, b.corpus, b.path, b.qualified, b.start,
+        reason,
+        score,
+        a.corpus,
+        a.path,
+        a.qualified,
+        a.start,
+        a.end,
+        b.corpus,
+        b.path,
+        b.qualified,
+        b.start,
         b.end
     ])
     .map_err(sql)?;

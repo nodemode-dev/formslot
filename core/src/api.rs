@@ -11,7 +11,9 @@ pub(crate) static INDEXING: Mutex<()> = Mutex::new(());
 
 fn allowed(parts: &[&str]) -> Option<&'static str> {
     match parts {
-        ["api", "health"] | ["api", "slots"] | ["api", "slots", _] | ["api", "slots", _, "source"] | ["api", "corpus", _, "stats"] => Some("GET"),
+        ["api", "health"] | ["api", "slots"] | ["api", "slots", _] | ["api", "slots", _, "source"] | ["api", "corpus", _, "stats"] => {
+            Some("GET")
+        }
         ["api", "corpus"] => Some("GET, POST"),
         ["api", "corpus", _, "reindex"] | ["api", "shutdown"] => Some("POST"),
         ["api", "lease"] => Some("GET, POST"),
@@ -46,7 +48,11 @@ fn lease_post(body: &[u8]) -> Reply {
         };
     }
     let Some(client) = body.get("client").and_then(Value::as_str).filter(|c| lifecycle::client_ok(c)) else {
-        return Reply::error(400, "bad_request", "The body needs a \"client\" name of 1 to 64 characters, or the \"lease\" to renew.");
+        return Reply::error(
+            400,
+            "bad_request",
+            "The body needs a \"client\" name of 1 to 64 characters, or the \"lease\" to renew.",
+        );
     };
     match lifecycle::open(client) {
         Ok(view) => Reply::json(201, &view),
@@ -123,7 +129,9 @@ fn dispatch(req: &Request) -> Reply {
         ("POST", ["mcp"]) => crate::mcp::http::post(req),
         (_, ["mcp"]) => Reply::error(405, "method_not_allowed", "POST JSON-RPC messages to /mcp.").with_header("Allow", "POST"),
         (_, other) => match allowed(other) {
-            Some(methods) => Reply::error(405, "method_not_allowed", "That method is not served on this path.").with_header("Allow", methods),
+            Some(methods) => {
+                Reply::error(405, "method_not_allowed", "That method is not served on this path.").with_header("Allow", methods)
+            }
             None => Reply::error(404, "not_found", "No such route."),
         },
     }
