@@ -92,7 +92,8 @@ pub fn read() -> Result<Option<ServiceInfo>> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(format!("{} could not be read ({e})", path.display())),
     };
-    let info: ServiceInfo = serde_json::from_str(&text).map_err(|e| format!("{} is not a formslot discovery file ({e})", path.display()))?;
+    let info: ServiceInfo =
+        serde_json::from_str(&text).map_err(|e| format!("{} is not a formslot discovery file ({e})", path.display()))?;
     if info.format != FORMAT {
         return Err(format!("{} is not a formslot discovery file", path.display()));
     }

@@ -99,7 +99,11 @@ fn cap(text: String) -> String {
 }
 
 fn missing(uri: &str) -> Rpc {
-    Rpc { code: -32002, message: "Resource not found".to_string(), data: Some(json!({ "uri": uri })) }
+    Rpc {
+        code: -32002,
+        message: "Resource not found".to_string(),
+        data: Some(json!({ "uri": uri })),
+    }
 }
 
 pub fn read(uri: &str) -> Result<Value, Rpc> {

@@ -44,11 +44,7 @@ pub fn override_path() -> PathBuf {
 
 pub fn source() -> String {
     let path = override_path();
-    if path.is_file() {
-        path.display().to_string()
-    } else {
-        "built-in data/declines.json".to_string()
-    }
+    if path.is_file() { path.display().to_string() } else { "built-in data/declines.json".to_string() }
 }
 
 fn parse(text: &str, origin: &str) -> crate::Result<Vec<Spec>> {
@@ -58,7 +54,10 @@ fn parse(text: &str, origin: &str) -> crate::Result<Vec<Spec>> {
             return Err(format!("declines: {origin}: every spec needs a title and a non-empty find list"));
         }
         if let Some(short) = spec.triggers.split(',').map(str::trim).find(|t| t.chars().count() < 4) {
-            return Err(format!("declines: {origin}: trigger {short:?} in {:?} is shorter than 4 characters and would match ordinary code", spec.title));
+            return Err(format!(
+                "declines: {origin}: trigger {short:?} in {:?} is shorter than 4 characters and would match ordinary code",
+                spec.title
+            ));
         }
     }
     Ok(sheet.specs)

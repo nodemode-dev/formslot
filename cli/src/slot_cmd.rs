@@ -93,18 +93,16 @@ pub fn run(args: &[String]) -> ExitCode {
         Some("plan") => plan(rest),
         Some("apply") => apply(rest),
         Some("drift") => drift(rest),
-        _ => usage(
-            "list | get | seed | refresh | propose | confirm | decline | plan | apply | drift (see formslot help)",
-        ),
+        _ => usage("list | get | seed | refresh | propose | confirm | decline | plan | apply | drift (see formslot help)"),
     }
 }
 
 fn list(args: &[String]) -> ExitCode {
     let status = option(args, "--status");
-    if let Some(s) = &status {
-        if !manifest::STATUSES.contains(&s.as_str()) {
-            return fail(&format!("--status must be one of {}", manifest::STATUSES.join(" | ")));
-        }
+    if let Some(s) = &status
+        && !manifest::STATUSES.contains(&s.as_str())
+    {
+        return fail(&format!("--status must be one of {}", manifest::STATUSES.join(" | ")));
     }
     let store = match open() {
         Ok(store) => store,
@@ -127,7 +125,7 @@ fn list(args: &[String]) -> ExitCode {
         return ExitCode::SUCCESS;
     }
     let width = rows.iter().map(|r| r.id.len()).max().unwrap_or(2).max(2);
-    println!("{:<width$}  {:<10}  {:<8}  {:>5}  {:>6}  {}", "id", "status", "version", "files", "copies", "title");
+    println!("{:<width$}  {:<10}  {:<8}  {:>5}  {:>6}  title", "id", "status", "version", "files", "copies");
     for row in &rows {
         let m = &row.manifest;
         let files = m.get("files").and_then(Value::as_array).map(Vec::len).unwrap_or(0);
@@ -336,7 +334,12 @@ fn propose(args: &[String]) -> ExitCode {
     };
     match storage::propose(&mut store, &value) {
         Ok(how) => {
-            println!("{} {}  status proposed; the owner confirms with: formslot slot confirm {} --owner", how, manifest::id_of(&value), manifest::id_of(&value));
+            println!(
+                "{} {}  status proposed; the owner confirms with: formslot slot confirm {} --owner",
+                how,
+                manifest::id_of(&value),
+                manifest::id_of(&value)
+            );
             ExitCode::SUCCESS
         }
         Err(e) => fail(&e),
@@ -398,10 +401,7 @@ fn print_plan(plan: &Plan) {
         }
         for f in &slot.files {
             let state = if f.exists { "exists" } else { "missing" };
-            println!(
-                "   {} -> {}  [{}, by {}]  {}  {}",
-                f.origin_path, f.target, state, f.resolved_by, f.role, f.port
-            );
+            println!("   {} -> {}  [{}, by {}]  {}  {}", f.origin_path, f.target, state, f.resolved_by, f.role, f.port);
         }
     }
     for w in &plan.warnings {

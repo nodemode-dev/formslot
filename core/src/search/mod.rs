@@ -95,10 +95,7 @@ pub fn resolve(conn: &Connection, key: Option<&str>) -> crate::Result<Vec<Target
     let all = targets(conn)?;
     match key {
         Some(k) => {
-            let found: Vec<Target> = all
-                .into_iter()
-                .filter(|t| t.name == k || t.id.to_string() == k)
-                .collect();
+            let found: Vec<Target> = all.into_iter().filter(|t| t.name == k || t.id.to_string() == k).collect();
             if found.is_empty() {
                 return Err(format!("no corpus named {k}"));
             }
@@ -150,10 +147,7 @@ pub fn fuse_weighted(lists: Vec<(f64, Vec<Hit>)>) -> Vec<Hit> {
 }
 
 pub fn fuse_mixed(lists: Vec<(f64, Vec<Hit>)>, graded: Vec<(f64, Hit)>) -> Vec<Hit> {
-    let mut all: Vec<Vec<(f64, Hit)>> = lists
-        .into_iter()
-        .map(|(w, l)| l.into_iter().map(|h| (w, h)).collect())
-        .collect();
+    let mut all: Vec<Vec<(f64, Hit)>> = lists.into_iter().map(|(w, l)| l.into_iter().map(|h| (w, h)).collect()).collect();
     all.push(graded);
     let mut order: Vec<String> = Vec::new();
     let mut merged: HashMap<String, Hit> = HashMap::new();
@@ -183,12 +177,7 @@ pub fn fuse_mixed(lists: Vec<(f64, Vec<Hit>)>, graded: Vec<(f64, Hit)>) -> Vec<H
             h.score *= TEXT_PENALTY;
         }
     }
-    out.sort_by(|a, b| {
-        b.score
-            .partial_cmp(&a.score)
-            .unwrap_or(std::cmp::Ordering::Equal)
-            .then_with(|| a.key.cmp(&b.key))
-    });
+    out.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal).then_with(|| a.key.cmp(&b.key)));
     out
 }
 
@@ -210,25 +199,15 @@ pub fn retrieve_with(
     let text_trigram = lexical::trigram_in(conn, corpora, scope, query, POOL_TEXT_TRIGRAM, Pool::Text)?;
     let seeds: Vec<Hit> = fuse(vec![lexical.clone(), trigram.clone()]).into_iter().take(GRAPH_SEEDS).collect();
     let graph = lexical::neighbours(conn, corpora, &seeds, POOL_GRAPH)?;
-    let memory: Vec<Hit> = lexical::covered(
-        conn,
-        lexical::memory_by(conn, scope, query, POOL_RULES, Some(false))?,
-        query,
-        MEMORY_COVERAGE,
-    )
-    .into_iter()
-    .take(MEMORY_FUSED)
-    .collect();
+    let memory: Vec<Hit> = lexical::covered(conn, lexical::memory_by(conn, scope, query, POOL_RULES, Some(false))?, query, MEMORY_COVERAGE)
+        .into_iter()
+        .take(MEMORY_FUSED)
+        .collect();
     let derived = lexical::memory_by(conn, scope, query, POOL_MEMORY, Some(true))?;
-    let notes: Vec<Hit> = lexical::covered(
-        conn,
-        lexical::memory_notes(conn, scope, query, POOL_MEMORY)?,
-        query,
-        NOTES_COVERAGE,
-    )
-    .into_iter()
-    .take(NOTES_FUSED)
-    .collect();
+    let notes: Vec<Hit> = lexical::covered(conn, lexical::memory_notes(conn, scope, query, POOL_MEMORY)?, query, NOTES_COVERAGE)
+        .into_iter()
+        .take(NOTES_FUSED)
+        .collect();
     let wt = WEIGHT_TEXT;
     let mut text_trigram = text_trigram;
     if let Some(top) = text_lexical.first()
@@ -272,10 +251,7 @@ pub fn retrieve_with(
         lists[1] = (0.0, Vec::new());
     }
     let hits = fuse_mixed(lists, graded);
-    Ok(Retrieval {
-        hits,
-        slots: slot_matches,
-    })
+    Ok(Retrieval { hits, slots: slot_matches })
 }
 
 pub fn run(store: &mut Store, query: &str, corpus: Option<&str>, limit: usize) -> crate::Result<Vec<Hit>> {

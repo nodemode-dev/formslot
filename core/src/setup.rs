@@ -105,7 +105,9 @@ fn hint(tool: &str, os: Os) -> String {
         ("rg", Os::Windows) => "winget install BurntSushi.ripgrep.MSVC".into(),
         ("rg", _) => "see https://github.com/BurntSushi/ripgrep#installation".into(),
         ("gitleaks", Os::Mac) => brew("gitleaks"),
-        ("gitleaks", Os::Debian) => "sudo apt install gitleaks (newer releases), or download it from https://github.com/gitleaks/gitleaks/releases".into(),
+        ("gitleaks", Os::Debian) => {
+            "sudo apt install gitleaks (newer releases), or download it from https://github.com/gitleaks/gitleaks/releases".into()
+        }
         ("gitleaks", Os::Windows) => "winget install gitleaks.gitleaks".into(),
         ("gitleaks", _) => "download it from https://github.com/gitleaks/gitleaks/releases".into(),
         ("codex", _) => "npm install -g @openai/codex".into(),
@@ -353,7 +355,11 @@ pub fn rc_plan(dir: &Path) -> RcPlan {
                 .or_else(|| under_home(".config/fish/config.fish")),
             line: format!("fish_add_path \"{shown}\""),
         },
-        _ => RcPlan { shell: if shell.is_empty() { "your shell".into() } else { shell }, file: None, line: export },
+        _ => RcPlan {
+            shell: if shell.is_empty() { "your shell".into() } else { shell },
+            file: None,
+            line: export,
+        },
     }
 }
 
@@ -395,10 +401,7 @@ pub fn add_to_rc(plan: &RcPlan) -> crate::Result<RcChange> {
         backup = Some(copy);
     }
     let mut add = String::new();
-    if existing.is_none()
-        && file.file_name().is_some_and(|n| n == ".bash_profile")
-        && file.with_file_name(".profile").is_file()
-    {
+    if existing.is_none() && file.file_name().is_some_and(|n| n == ".bash_profile") && file.with_file_name(".profile").is_file() {
         add.push_str("[ -f \"$HOME/.profile\" ] && . \"$HOME/.profile\"\n\n");
     }
     if existing.as_deref().is_some_and(|t| !t.is_empty() && !t.ends_with(b"\n")) {
@@ -650,7 +653,10 @@ pub fn data_dir_refusal(dir: &Path) -> Option<String> {
     let regular = |n: &str| fs::symlink_metadata(dir.join(n)).is_ok_and(|m| m.file_type().is_file());
     let empty = fs::read_dir(dir).map(|mut d| d.next().is_none()).unwrap_or(false);
     if !regular("corpus.sqlite") && !regular("service.json") && !empty {
-        return Some(format!("{} does not look like a formslot data folder (no corpus.sqlite or service.json), so it is not deleted", dir.display()));
+        return Some(format!(
+            "{} does not look like a formslot data folder (no corpus.sqlite or service.json), so it is not deleted",
+            dir.display()
+        ));
     }
     None
 }

@@ -55,7 +55,11 @@ fn record() -> Map<String, Value> {
 }
 
 fn repo_key(repo: &Path) -> String {
-    repo.canonicalize().unwrap_or_else(|_| repo.to_path_buf()).to_string_lossy().trim_start_matches(r"\\?\").to_string()
+    repo.canonicalize()
+        .unwrap_or_else(|_| repo.to_path_buf())
+        .to_string_lossy()
+        .trim_start_matches(r"\\?\")
+        .to_string()
 }
 
 fn recorded(repo: &Path, part: &Part) -> Option<String> {

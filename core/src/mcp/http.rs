@@ -1,6 +1,9 @@
 use serde_json::{Value, json};
 
-use super::{HEADER_MISMATCH, LEGACY, META_VERSION, METHOD_NOT_FOUND, MODERN, Rpc, UNSUPPORTED_VERSION, answer, answer_text, meta_version, unsupported};
+use super::{
+    HEADER_MISMATCH, LEGACY, META_VERSION, METHOD_NOT_FOUND, MODERN, Rpc, UNSUPPORTED_VERSION, answer, answer_text, meta_version,
+    unsupported,
+};
 use crate::discovery;
 use crate::http::{Reply, Request};
 
@@ -57,10 +60,18 @@ fn modern_headers(message: &Value, req: &Request) -> Result<(), Reply> {
     let header = req.headers.get("mcp-protocol-version").map(String::as_str);
     let meta = meta_version(message);
     let (Some(header), Some(meta)) = (header, meta) else {
-        return Err(mismatch(&id, format!("a request under protocol {MODERN} carries its version both in the MCP-Protocol-Version header and in _meta[\"{META_VERSION}\"]")));
+        return Err(mismatch(
+            &id,
+            format!(
+                "a request under protocol {MODERN} carries its version both in the MCP-Protocol-Version header and in _meta[\"{META_VERSION}\"]"
+            ),
+        ));
     };
     if header != meta {
-        return Err(mismatch(&id, format!("MCP-Protocol-Version header value '{header}' does not match body value '{meta}'")));
+        return Err(mismatch(
+            &id,
+            format!("MCP-Protocol-Version header value '{header}' does not match body value '{meta}'"),
+        ));
     }
     if meta != MODERN {
         return Err(refusal(&id, unsupported(meta)));

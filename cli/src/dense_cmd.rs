@@ -79,19 +79,10 @@ pub fn run(args: &[String]) -> ExitCode {
                     last = done;
                 }
             };
-            match dense::build(
-                &store,
-                &mut embedder,
-                option(args, "--corpus").as_deref(),
-                flag(args, "--rebuild"),
-                &mut progress,
-            ) {
+            match dense::build(&store, &mut embedder, option(args, "--corpus").as_deref(), flag(args, "--rebuild"), &mut progress) {
                 Ok(done) => {
                     for s in done {
-                        println!(
-                            "{}: {} units embedded, {} already done, {} skipped",
-                            s.corpus, s.embedded, s.already, s.skipped
-                        );
+                        println!("{}: {} units embedded, {} already done, {} skipped", s.corpus, s.embedded, s.already, s.skipped);
                     }
                     println!("{} ms", started.elapsed().as_millis());
                     ExitCode::SUCCESS

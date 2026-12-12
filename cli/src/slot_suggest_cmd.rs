@@ -18,14 +18,15 @@ fn usage() -> ExitCode {
 }
 
 fn number(args: &[String], at: usize, name: &str) -> Result<usize, String> {
-    args.get(at)
-        .and_then(|v| v.parse::<usize>().ok())
-        .ok_or_else(|| format!("{name} needs a number"))
+    args.get(at).and_then(|v| v.parse::<usize>().ok()).ok_or_else(|| format!("{name} needs a number"))
 }
 
 pub fn run(args: &[String]) -> ExitCode {
     let mut corpus: Option<String> = None;
-    let mut opts = Options { limit: suggest::DEFAULT_LIMIT, min_copies: suggest::DEFAULT_MIN_COPIES };
+    let mut opts = Options {
+        limit: suggest::DEFAULT_LIMIT,
+        min_copies: suggest::DEFAULT_MIN_COPIES,
+    };
     let mut json_out = false;
     let mut write: Option<String> = None;
     let mut at = 0;
@@ -117,7 +118,15 @@ pub fn run(args: &[String]) -> ExitCode {
             .as_array()
             .map(|l| l.iter().filter_map(|f| f["path"].as_str().map(str::to_string)).collect())
             .unwrap_or_default();
-        println!("\n{:>2}. {}  score {:.1}  {}  {} file{}", i + 1, s.id, s.score, s.manifest["kind"].as_str().unwrap_or(""), files.len(), if files.len() == 1 { "" } else { "s" });
+        println!(
+            "\n{:>2}. {}  score {:.1}  {}  {} file{}",
+            i + 1,
+            s.id,
+            s.score,
+            s.manifest["kind"].as_str().unwrap_or(""),
+            files.len(),
+            if files.len() == 1 { "" } else { "s" }
+        );
         println!("    {}", s.manifest["title"].as_str().unwrap_or(""));
         println!("    {}", s.manifest["summary"].as_str().unwrap_or(""));
         println!("    reason: {}", s.reason);
@@ -127,10 +136,17 @@ pub fn run(args: &[String]) -> ExitCode {
         eprintln!("formslot: draft dropped, fails the schema: {line}");
     }
     if report.suggestions.is_empty() {
-        println!("\nno candidates; --min-copies lowers the bar, formslot dupes {} shows the clone groups", report.corpus);
+        println!(
+            "\nno candidates; --min-copies lowers the bar, formslot dupes {} shows the clone groups",
+            report.corpus
+        );
     }
     if !written.is_empty() {
-        println!("\nwrote {} draft{}; review, then: formslot slot propose <file.json>", written.len(), if written.len() == 1 { "" } else { "s" });
+        println!(
+            "\nwrote {} draft{}; review, then: formslot slot propose <file.json>",
+            written.len(),
+            if written.len() == 1 { "" } else { "s" }
+        );
     }
     ExitCode::SUCCESS
 }

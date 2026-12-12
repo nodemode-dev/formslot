@@ -60,7 +60,9 @@ fn port_taken(port: u16) -> bool {
 }
 
 fn port_advice(port: u16) -> String {
-    format!("127.0.0.1:{port} is in use by another program, so the service cannot start there; set FORMSLOT_PORT to another port, or 0 for a free one")
+    format!(
+        "127.0.0.1:{port} is in use by another program, so the service cannot start there; set FORMSLOT_PORT to another port, or 0 for a free one"
+    )
 }
 
 pub fn serve(args: &[String]) -> ExitCode {
@@ -183,7 +185,10 @@ pub fn start() -> ExitCode {
             _ => {}
         }
         if began.elapsed() > START_WAIT {
-            eprintln!("formslot: the service did not answer within {} seconds; run `formslot doctor`", START_WAIT.as_secs());
+            eprintln!(
+                "formslot: the service did not answer within {} seconds; run `formslot doctor`",
+                START_WAIT.as_secs()
+            );
             return ExitCode::FAILURE;
         }
         thread::sleep(Duration::from_millis(100));
@@ -225,7 +230,10 @@ pub fn stop() -> ExitCode {
         }
     };
     if !discovery::pid_alive(info.pid) {
-        eprintln!("formslot: the lock is held, but the discovery file names pid {} which is gone; nothing was sent", info.pid);
+        eprintln!(
+            "formslot: the lock is held, but the discovery file names pid {} which is gone; nothing was sent",
+            info.pid
+        );
         return ExitCode::FAILURE;
     }
     if let Err(e) = health(&info) {
@@ -294,7 +302,11 @@ pub fn status() -> ExitCode {
                     .unwrap_or_default();
                 let idle = lease.get("idle_seconds").and_then(Value::as_u64).unwrap_or(0);
                 match lease.get("idle_limit_seconds").and_then(Value::as_u64) {
-                    Some(limit) => println!("leases: {} {}; idle {idle}s, stops at {limit}s with no lease and no request", names.len(), names.join(", ")),
+                    Some(limit) => println!(
+                        "leases: {} {}; idle {idle}s, stops at {limit}s with no lease and no request",
+                        names.len(),
+                        names.join(", ")
+                    ),
                     None => println!("leases: {} {}; idle shutdown is off", names.len(), names.join(", ")),
                 }
             }
@@ -405,20 +417,24 @@ fn resolves(program: &str) -> bool {
 
 fn repo_commands(report: &mut Report, repo: &Path) {
     let mut commands: Vec<(String, String)> = Vec::new();
-    if let Some(value) = std::fs::read_to_string(repo.join(".claude").join("settings.json")).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) {
-        if let Some(events) = value.get("hooks").and_then(Value::as_object) {
-            for (event, groups) in events {
-                for group in groups.as_array().into_iter().flatten() {
-                    for hook in group.get("hooks").and_then(Value::as_array).into_iter().flatten() {
-                        if let Some(c) = hook.get("command").and_then(Value::as_str).filter(|c| install::is_ours(c)) {
-                            commands.push((format!("hooks.{event}"), install::program_of(c)));
-                        }
+    if let Some(value) = std::fs::read_to_string(repo.join(".claude").join("settings.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        && let Some(events) = value.get("hooks").and_then(Value::as_object)
+    {
+        for (event, groups) in events {
+            for group in groups.as_array().into_iter().flatten() {
+                for hook in group.get("hooks").and_then(Value::as_array).into_iter().flatten() {
+                    if let Some(c) = hook.get("command").and_then(Value::as_str).filter(|c| install::is_ours(c)) {
+                        commands.push((format!("hooks.{event}"), install::program_of(c)));
                     }
                 }
             }
         }
     }
-    if let Some(value) = std::fs::read_to_string(repo.join(".mcp.json")).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok())
+    if let Some(value) = std::fs::read_to_string(repo.join(".mcp.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
         && let Some(c) = value.pointer("/mcpServers/formslot/command").and_then(Value::as_str)
     {
         commands.push(("mcpServers.formslot".to_string(), c.to_string()));
@@ -431,7 +447,10 @@ fn repo_commands(report: &mut Report, repo: &Path) {
         if resolves(&program) {
             report.line("repo hooks", &format!("{place}: {program} is found"));
         } else {
-            report.problem("repo hooks", &format!("{place}: {program} is not found; run `formslot install {}` again", repo.display()));
+            report.problem(
+                "repo hooks",
+                &format!("{place}: {program} is not found; run `formslot install {}` again", repo.display()),
+            );
         }
     }
 }
@@ -439,7 +458,9 @@ fn repo_commands(report: &mut Report, repo: &Path) {
 pub fn doctor(args: &[String]) -> ExitCode {
     let mut report = Report { problems: 0, warnings: 0 };
     let repo = match args {
-        [] => std::env::current_dir().ok().filter(|d| d.join(".claude").join("settings.json").is_file() || d.join(".mcp.json").is_file()),
+        [] => std::env::current_dir()
+            .ok()
+            .filter(|d| d.join(".claude").join("settings.json").is_file() || d.join(".mcp.json").is_file()),
         [one] if !one.starts_with("--") => Some(PathBuf::from(one)),
         _ => {
             eprintln!("formslot: usage: formslot doctor [<repo>]");
@@ -487,16 +508,28 @@ pub fn doctor(args: &[String]) -> ExitCode {
     for name in ["claude", "codex", "cursor-agent", "agy", "grok"] {
         match binres::find(name) {
             Some(path) => report.line(name, &format!("{} ({})", path.display(), binres::source(name))),
-            None => report.line(name, &format!("not found (an agent program; optional; set {} if it is installed somewhere else)", binres::env_name(name))),
+            None => report.line(
+                name,
+                &format!(
+                    "not found (an agent program; optional; set {} if it is installed somewhere else)",
+                    binres::env_name(name)
+                ),
+            ),
         }
     }
     for name in ["gitleaks", "rg", "curl"] {
         if let Some(path) = binres::refused(name) {
-            report.warn(name, &format!("{} is ignored: it or its folder is group or world writable, or not owned by you", path.display()));
+            report.warn(
+                name,
+                &format!("{} is ignored: it or its folder is group or world writable, or not owned by you", path.display()),
+            );
         }
         match binres::find(name) {
             Some(path) => report.line(name, &format!("{} ({})", path.display(), binres::source(name))),
-            None => report.line(name, &format!("not found (optional; set {} or put it in {})", binres::env_name(name), dir.join("bin").display())),
+            None => report.line(
+                name,
+                &format!("not found (optional; set {} or put it in {})", binres::env_name(name), dir.join("bin").display()),
+            ),
         }
     }
     let exe = std::env::current_exe().ok().and_then(|p| p.canonicalize().ok());
@@ -514,14 +547,38 @@ pub fn doctor(args: &[String]) -> ExitCode {
         for part in &agentfiles::PARTS {
             let place = repo.join(part.path);
             match agentfiles::state(&repo, part) {
-                agentfiles::State::Current => report.line("repo agent files", &format!("{} is this version at {}", part.what, place.display())),
-                agentfiles::State::Older => report.warn("repo agent files", &format!("{} at {} is from an earlier formslot; run `formslot install {}` to update it", part.what, place.display(), repo.display())),
-                agentfiles::State::Changed => report.line("repo agent files", &format!("{} at {} was changed by hand and is left alone", part.what, place.display())),
-                agentfiles::State::Missing => report.warn("repo agent files", &format!("{} is not in this project; run `formslot install {}` (Claude Code loads it from {})", part.what, repo.display(), part.path)),
+                agentfiles::State::Current => {
+                    report.line("repo agent files", &format!("{} is this version at {}", part.what, place.display()))
+                }
+                agentfiles::State::Older => report.warn(
+                    "repo agent files",
+                    &format!(
+                        "{} at {} is from an earlier formslot; run `formslot install {}` to update it",
+                        part.what,
+                        place.display(),
+                        repo.display()
+                    ),
+                ),
+                agentfiles::State::Changed => report.line(
+                    "repo agent files",
+                    &format!("{} at {} was changed by hand and is left alone", part.what, place.display()),
+                ),
+                agentfiles::State::Missing => report.warn(
+                    "repo agent files",
+                    &format!(
+                        "{} is not in this project; run `formslot install {}` (Claude Code loads it from {})",
+                        part.what,
+                        repo.display(),
+                        part.path
+                    ),
+                ),
             }
         }
     }
-    report.line("dense feature", if cfg!(feature = "dense") { "built in" } else { "not built (cargo build --features dense)" });
+    report.line(
+        "dense feature",
+        if cfg!(feature = "dense") { "built in" } else { "not built (cargo build --features dense)" },
+    );
     match plugin_version() {
         Some((path, version)) => {
             let note = if version == VERSION { String::new() } else { format!(" (this binary is {VERSION})") };

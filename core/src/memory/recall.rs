@@ -29,8 +29,7 @@ const FLOOR: usize = 200;
 const MIN_TERM: usize = 2;
 const RECALL_LIMIT_MAX: usize = 50;
 const STOP: [&str; 20] = [
-    "the", "a", "an", "of", "to", "for", "and", "or", "in", "on", "is", "it", "with", "at", "by", "how", "do", "i",
-    "we", "be",
+    "the", "a", "an", "of", "to", "for", "and", "or", "in", "on", "is", "it", "with", "at", "by", "how", "do", "i", "we", "be",
 ];
 
 #[derive(Debug, Clone)]
@@ -141,9 +140,7 @@ fn score_of(record: &Record, terms: &[String], joined: &str) -> f64 {
 
 fn corpus_names(conn: &Connection) -> crate::Result<HashMap<i64, String>> {
     let mut stmt = conn.prepare("SELECT id, name FROM corpus").map_err(sql)?;
-    let rows = stmt
-        .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))
-        .map_err(sql)?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))).map_err(sql)?;
     let mut out = HashMap::new();
     for row in rows {
         let (id, name) = row.map_err(sql)?;
@@ -266,7 +263,7 @@ pub fn recall(conn: &Connection, query: &Query) -> crate::Result<Recalled> {
     let mut omitted = 0usize;
     if let Some(tokens) = budget {
         let max_chars = (tokens * 4).saturating_sub(RESERVE_CHARS);
-        let one =|hit: &Hit, i: usize, cap: Option<usize>| -> usize {
+        let one = |hit: &Hit, i: usize, cap: Option<usize>| -> usize {
             head(i + 1, hit).chars().count() + body(&shown_text(hit, cap)).chars().count()
         };
         let mut costs: Vec<usize> = hits.iter().enumerate().map(|(i, h)| one(h, i, caps[i])).collect();
@@ -277,9 +274,8 @@ pub fn recall(conn: &Connection, query: &Query) -> crate::Result<Recalled> {
                 break;
             }
             let excess = total - max_chars;
-            let effective = |i: usize, caps: &[Option<usize>]| -> usize {
-                caps[i].map(|c| c.min(hits[i].full_chars)).unwrap_or(hits[i].full_chars)
-            };
+            let effective =
+                |i: usize, caps: &[Option<usize>]| -> usize { caps[i].map(|c| c.min(hits[i].full_chars)).unwrap_or(hits[i].full_chars) };
             let mut order: Vec<usize> = (0..hits.len()).collect();
             order.sort_by_key(|i| std::cmp::Reverse(effective(*i, &caps)));
             let Some(&longest) = order.first() else { break };

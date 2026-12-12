@@ -133,9 +133,7 @@ fn rank(class: Class) -> u8 {
 fn load_units(conn: &Connection, corpus_id: i64, format: &str) -> crate::Result<Units> {
     let mut units = Units::default();
     {
-        let mut stmt = conn
-            .prepare("SELECT path FROM file WHERE corpus_id = ?1")
-            .map_err(sql)?;
+        let mut stmt = conn.prepare("SELECT path FROM file WHERE corpus_id = ?1").map_err(sql)?;
         let rows = stmt.query_map(params![corpus_id], |r| r.get::<_, String>(0)).map_err(sql)?;
         for row in rows {
             let path = row.map_err(sql)?;
@@ -421,27 +419,18 @@ fn reconcile(conn: &Connection, corpus_id: i64, items: Vec<Item>, now: &str) -> 
         let mut rest: Vec<Item> = Vec::new();
         for item in news {
             let hash = item.hash();
-            let found = olds
-                .iter()
-                .enumerate()
-                .find(|(i, old)| !taken.contains(i) && old.hash == hash);
+            let found = olds.iter().enumerate().find(|(i, old)| !taken.contains(i) && old.hash == hash);
             match found {
                 Some((i, old)) => {
                     taken.insert(i);
                     let source = item.source();
                     if old.source != source {
-                        conn.execute(
-                            "UPDATE memory_record SET source = ?1, updated_at = ?2 WHERE id = ?3",
-                            params![source, now, old.id],
-                        )
-                        .map_err(sql)?;
+                        conn.execute("UPDATE memory_record SET source = ?1, updated_at = ?2 WHERE id = ?3", params![source, now, old.id])
+                            .map_err(sql)?;
                     }
                     if old.status == "stale" && stale_by_source(conn, old.id)? {
-                        conn.execute(
-                            "UPDATE memory_record SET status = 'active', updated_at = ?1 WHERE id = ?2",
-                            params![now, old.id],
-                        )
-                        .map_err(sql)?;
+                        conn.execute("UPDATE memory_record SET status = 'active', updated_at = ?1 WHERE id = ?2", params![now, old.id])
+                            .map_err(sql)?;
                         event(conn, old.id, "restored", ACTOR, "the source line is present again with the same content")?;
                         tally.restored += 1;
                     } else if old.status != "stale" {
@@ -516,11 +505,8 @@ fn reconcile(conn: &Connection, corpus_id: i64, items: Vec<Item>, now: &str) -> 
             if old.status != "active" {
                 continue;
             }
-            conn.execute(
-                "UPDATE memory_record SET status = 'stale', updated_at = ?1 WHERE id = ?2",
-                params![now, old.id],
-            )
-            .map_err(sql)?;
+            conn.execute("UPDATE memory_record SET status = 'stale', updated_at = ?1 WHERE id = ?2", params![now, old.id])
+                .map_err(sql)?;
             event(conn, old.id, "stale", ACTOR, &format!("the source line {} is no longer in the corpus", old.source))?;
             tally.stale += 1;
         }
@@ -580,9 +566,7 @@ pub fn check_declines(store: &Store, key: &str) -> crate::Result<(String, Vec<de
     let (corpus_id, name) = super::corpus_of(store.conn(), key)?;
     let (path, head): (String, Option<String>) = store
         .conn()
-        .query_row("SELECT path, head FROM corpus WHERE id = ?1", params![corpus_id], |r| {
-            Ok((r.get(0)?, r.get(1)?))
-        })
+        .query_row("SELECT path, head FROM corpus WHERE id = ?1", params![corpus_id], |r| Ok((r.get(0)?, r.get(1)?)))
         .map_err(sql)?;
     if head.is_none() {
         return Err(format!("corpus {key} has no indexed commit yet"));
@@ -646,13 +630,9 @@ fn fingerprint(conn: &Connection, corpus_id: i64) -> crate::Result<String> {
         .map_err(sql)?;
     text.push_str(&format!("head\t{}\n", head.unwrap_or_default()));
     {
-        let mut stmt = conn
-            .prepare("SELECT path, oid, role FROM file WHERE corpus_id = ?1 ORDER BY path")
-            .map_err(sql)?;
+        let mut stmt = conn.prepare("SELECT path, oid, role FROM file WHERE corpus_id = ?1 ORDER BY path").map_err(sql)?;
         let rows = stmt
-            .query_map(params![corpus_id], |r| {
-                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?))
-            })
+            .query_map(params![corpus_id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?)))
             .map_err(sql)?;
         for row in rows {
             let (path, oid, role) = row.map_err(sql)?;
@@ -660,9 +640,7 @@ fn fingerprint(conn: &Connection, corpus_id: i64) -> crate::Result<String> {
         }
     }
     {
-        let mut stmt = conn
-            .prepare("SELECT path FROM scan_finding WHERE corpus_id = ?1 ORDER BY path")
-            .map_err(sql)?;
+        let mut stmt = conn.prepare("SELECT path FROM scan_finding WHERE corpus_id = ?1 ORDER BY path").map_err(sql)?;
         let rows = stmt.query_map(params![corpus_id], |r| r.get::<_, String>(0)).map_err(sql)?;
         for row in rows {
             text.push_str(&format!("scan\t{}\n", row.map_err(sql)?));
@@ -694,11 +672,9 @@ fn meta_key(corpus_id: i64) -> String {
 
 pub fn ingest_with(conn: &Connection, repo: &Repo, corpus_id: i64) -> crate::Result<IngestReport> {
     let (name, format, head): (String, String, Option<String>) = conn
-        .query_row(
-            "SELECT name, object_format, head FROM corpus WHERE id = ?1",
-            params![corpus_id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-        )
+        .query_row("SELECT name, object_format, head FROM corpus WHERE id = ?1", params![corpus_id], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+        })
         .map_err(sql)?;
     let before = fingerprint(conn, corpus_id)?;
     let stored: Option<String> = conn
@@ -776,9 +752,7 @@ pub fn ingest(store: &mut Store, key: &str) -> crate::Result<IngestReport> {
     let (corpus_id, _) = super::corpus_of(store.conn(), key)?;
     let (path, head): (String, Option<String>) = store
         .conn()
-        .query_row("SELECT path, head FROM corpus WHERE id = ?1", params![corpus_id], |r| {
-            Ok((r.get(0)?, r.get(1)?))
-        })
+        .query_row("SELECT path, head FROM corpus WHERE id = ?1", params![corpus_id], |r| Ok((r.get(0)?, r.get(1)?)))
         .map_err(sql)?;
     if head.is_none() {
         return Err(format!("corpus {key} has no indexed commit yet"));

@@ -140,6 +140,7 @@ fn stem_of(path: &str) -> &str {
     name.split('.').next().unwrap_or(name)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn record(
     accs: &mut HashMap<String, Acc>,
     files: &HashMap<String, FileInfo>,
@@ -352,7 +353,11 @@ struct Existing {
 }
 
 fn existing(conn: &Connection) -> crate::Result<Existing> {
-    let mut found = Existing { ids: HashSet::new(), origin: HashSet::new(), copies: HashSet::new() };
+    let mut found = Existing {
+        ids: HashSet::new(),
+        origin: HashSet::new(),
+        copies: HashSet::new(),
+    };
     for row in storage::list(conn, None)? {
         found.ids.insert(row.id.clone());
         let repo = manifest::text_at(&row.manifest, &["origin", "repo"]).unwrap_or("").to_string();
@@ -362,10 +367,10 @@ fn existing(conn: &Connection) -> crate::Result<Existing> {
         if let Some(list) = row.manifest.get("copies").and_then(Value::as_array) {
             for copy in list {
                 let relation = copy.get("relation").and_then(Value::as_str).unwrap_or("");
-                if relation.starts_with("clone-") || relation == "related-similar" {
-                    if let (Some(r), Some(p)) = (copy.get("repo").and_then(Value::as_str), copy.get("path").and_then(Value::as_str)) {
-                        found.copies.insert((r.to_string(), p.to_string()));
-                    }
+                if (relation.starts_with("clone-") || relation == "related-similar")
+                    && let (Some(r), Some(p)) = (copy.get("repo").and_then(Value::as_str), copy.get("path").and_then(Value::as_str))
+                {
+                    found.copies.insert((r.to_string(), p.to_string()));
                 }
             }
         }
@@ -526,14 +531,15 @@ fn unit_doc(lines: &[&str], start: i64, language: &str) -> String {
         break;
     }
     parts.reverse();
-    if parts.is_empty() && language == "py" {
-        if let Some(next) = lines.get(at + 1) {
-            let t = next.trim();
-            if t.starts_with("\"\"\"") || t.starts_with("'''") {
-                let s = strip_marks(t);
-                if !s.is_empty() {
-                    parts.push(s);
-                }
+    if parts.is_empty()
+        && language == "py"
+        && let Some(next) = lines.get(at + 1)
+    {
+        let t = next.trim();
+        if t.starts_with("\"\"\"") || t.starts_with("'''") {
+            let s = strip_marks(t);
+            if !s.is_empty() {
+                parts.push(s);
             }
         }
     }
@@ -580,11 +586,34 @@ fn header_doc(lines: &[&str]) -> String {
 }
 
 fn first_lines(lines: &[&str]) -> String {
-    let skip = ["import ", "from ", "use ", "export {", "export *", "#include", "'use strict'", "\"use strict\"", "mod ", "pub mod ", "pub use ", "} from", "})", "{", "}"];
+    let skip = [
+        "import ",
+        "from ",
+        "use ",
+        "export {",
+        "export *",
+        "#include",
+        "'use strict'",
+        "\"use strict\"",
+        "mod ",
+        "pub mod ",
+        "pub use ",
+        "} from",
+        "})",
+        "{",
+        "}",
+    ];
     let picked: Vec<&str> = lines
         .iter()
         .map(|l| l.trim())
-        .filter(|l| !l.is_empty() && !is_comment_line(l) && !skip.iter().any(|s| l.starts_with(s)) && !l.starts_with('.') && !l.ends_with(" from '") && l.chars().count() > 8)
+        .filter(|l| {
+            !l.is_empty()
+                && !is_comment_line(l)
+                && !skip.iter().any(|s| l.starts_with(s))
+                && !l.starts_with('.')
+                && !l.ends_with(" from '")
+                && l.chars().count() > 8
+        })
         .take(2)
         .collect();
     fit(&picked.join(" "), SUMMARY_CHARS)
@@ -657,9 +686,8 @@ impl<'a> Readers<'a> {
 }
 
 fn flagged(conn: &Connection, corpus: i64, path: &str, format: &str, oid: &str) -> bool {
-    let count = |q: &str, a: &dyn rusqlite::ToSql, b: &dyn rusqlite::ToSql| -> i64 {
-        conn.query_row(q, params![a, b], |r| r.get(0)).unwrap_or(0)
-    };
+    let count =
+        |q: &str, a: &dyn rusqlite::ToSql, b: &dyn rusqlite::ToSql| -> i64 { conn.query_row(q, params![a, b], |r| r.get(0)).unwrap_or(0) };
     count("SELECT COUNT(*) FROM scan_finding WHERE corpus_id = ?1 AND path = ?2", &corpus, &path) > 0
         || count("SELECT COUNT(*) FROM blob_finding WHERE object_format = ?1 AND oid = ?2", &format, &oid) > 0
 }
@@ -691,7 +719,14 @@ pub fn suggest(store: &Store, corpus_key: &str, opts: Options) -> crate::Result<
             .map_err(sql)?;
         let rows = stmt
             .query_map(params![target.id], |r| {
-                Ok((r.get::<_, String>(0)?, FileInfo { oid: r.get(1)?, language: r.get(2)?, licence: r.get(3)? }))
+                Ok((
+                    r.get::<_, String>(0)?,
+                    FileInfo {
+                        oid: r.get(1)?,
+                        language: r.get(2)?,
+                        licence: r.get(3)?,
+                    },
+                ))
             })
             .map_err(sql)?;
         for row in rows {
@@ -731,7 +766,10 @@ pub fn suggest(store: &Store, corpus_key: &str, opts: Options) -> crate::Result<
         let name = names.get(&target.id).cloned().unwrap_or_default();
         let covered = have.origin.contains(&(name.clone(), path.clone()))
             || have.copies.contains(&(name.clone(), path.clone()))
-            || acc.others.keys().any(|(c, p)| names.get(c).is_some_and(|n| have.origin.contains(&(n.clone(), p.clone()))));
+            || acc
+                .others
+                .keys()
+                .any(|(c, p)| names.get(c).is_some_and(|n| have.origin.contains(&(n.clone(), p.clone()))));
         if covered {
             skipped_existing += 1;
             continue;
@@ -749,11 +787,20 @@ pub fn suggest(store: &Store, corpus_key: &str, opts: Options) -> crate::Result<
             *by_dir.entry((*c, dir_of(p).to_string())).or_insert(0) += o.span;
         }
         let primary = by_dir.into_iter().max_by(|a, b| a.1.cmp(&b.1).then(b.0.cmp(&a.0))).map(|(k, _)| k);
-        cands.push((Cand { path: path.clone(), dup, callers: calls, score_part: part }, primary));
+        cands.push((
+            Cand {
+                path: path.clone(),
+                dup,
+                callers: calls,
+                score_part: part,
+            },
+            primary,
+        ));
     }
     let candidates_found = cands.len();
 
-    let mut buckets: HashMap<(String, Option<(i64, String)>), Vec<Cand>> = HashMap::new();
+    type BucketKey = (String, Option<(i64, String)>);
+    let mut buckets: HashMap<BucketKey, Vec<Cand>> = HashMap::new();
     let mut singles: Vec<Cluster> = Vec::new();
     for (cand, primary) in cands {
         match primary {
@@ -822,7 +869,11 @@ pub fn suggest(store: &Store, corpus_key: &str, opts: Options) -> crate::Result<
         if kept.is_empty() {
             continue;
         }
-        let primary = kept.iter().max_by(|a, b| a.dup.cmp(&b.dup).then(a.callers.cmp(&b.callers)).then(b.path.cmp(&a.path))).copied().unwrap_or(kept[0]);
+        let primary = kept
+            .iter()
+            .max_by(|a, b| a.dup.cmp(&b.dup).then(a.callers.cmp(&b.callers)).then(b.path.cmp(&a.path)))
+            .copied()
+            .unwrap_or(kept[0]);
         let primary_info = &files[&primary.path];
         let paths_kept: Vec<String> = kept.iter().map(|k| k.path.clone()).collect();
         let (prefix, kind) = classify(&primary.path, &primary_info.language);
@@ -974,7 +1025,11 @@ pub fn suggest(store: &Store, corpus_key: &str, opts: Options) -> crate::Result<
         if !css_vars.is_empty() {
             api["cssVars"] = json!(css_vars);
         }
-        let licence = if primary_info.licence.is_empty() || primary_info.licence == "unknown" { None } else { Some(primary_info.licence.clone()) };
+        let licence = if primary_info.licence.is_empty() || primary_info.licence == "unknown" {
+            None
+        } else {
+            Some(primary_info.licence.clone())
+        };
         let mut m = json!({
             "schemaVersion": 1,
             "id": id,
@@ -1019,7 +1074,15 @@ pub fn suggest(store: &Store, corpus_key: &str, opts: Options) -> crate::Result<
             invalid.push(format!("{id}: {}", problems.join("; ")));
             continue;
         }
-        out.push(Suggestion { id, score, reason, copies: total_copies, dup_lines: dup, callers: calls, manifest: m });
+        out.push(Suggestion {
+            id,
+            score,
+            reason,
+            copies: total_copies,
+            dup_lines: dup,
+            callers: calls,
+            manifest: m,
+        });
     }
     Ok(Report {
         corpus: target.name,

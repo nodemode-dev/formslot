@@ -15,27 +15,19 @@ fn attribute_value(cx: &Cx, attribute: Node) -> String {
         .named_children(&mut cursor)
         .find(|c| c.kind() == "quoted_attribute_value" || c.kind() == "attribute_value");
     match value {
-        Some(v) => cx
-            .text(v)
-            .trim_matches(|c| c == '"' || c == '\'')
-            .to_string(),
+        Some(v) => cx.text(v).trim_matches(|c| c == '"' || c == '\'').to_string(),
         None => String::new(),
     }
 }
 
 fn element(cx: &mut Cx, node: Node) {
     let mut cursor = node.walk();
-    let tag = node
-        .named_children(&mut cursor)
-        .find(|c| c.kind() == "start_tag" || c.kind() == "self_closing_tag");
+    let tag = node.named_children(&mut cursor).find(|c| c.kind() == "start_tag" || c.kind() == "self_closing_tag");
     let Some(tag) = tag else {
         return;
     };
     let mut attrs = tag.walk();
-    let attributes: Vec<Node> = tag
-        .named_children(&mut attrs)
-        .filter(|c| c.kind() == "attribute")
-        .collect();
+    let attributes: Vec<Node> = tag.named_children(&mut attrs).filter(|c| c.kind() == "attribute").collect();
     let mut id = String::new();
     let mut has_src = false;
     for attribute in attributes {

@@ -43,10 +43,7 @@ pub fn refresh(store: &mut Store, id: &str, corpus_key: &str) -> crate::Result<R
             found.name
         ));
     }
-    let head = found
-        .head
-        .clone()
-        .ok_or_else(|| format!("corpus {} has no indexed commit yet", found.name))?;
+    let head = found.head.clone().ok_or_else(|| format!("corpus {} has no indexed commit yet", found.name))?;
     let repo = Repo::open(Path::new(&found.path))?;
     let mut reader = repo.blob_reader()?;
     let mut value = row.manifest.clone();
@@ -65,19 +62,11 @@ pub fn refresh(store: &mut Store, id: &str, corpus_key: &str) -> crate::Result<R
             .to_string();
         let oid: Option<String> = store
             .conn()
-            .query_row(
-                "SELECT oid FROM file WHERE corpus_id = ?1 AND path = ?2",
-                params![found.id, path],
-                |r| r.get(0),
-            )
+            .query_row("SELECT oid FROM file WHERE corpus_id = ?1 AND path = ?2", params![found.id, path], |r| r.get(0))
             .optional()
             .map_err(|e| format!("slots: {e}"))?;
-        let oid = oid.ok_or_else(|| {
-            format!("{path} is not in corpus {} at {}", found.name, &head[..head.len().min(12)])
-        })?;
-        let data = reader
-            .read(&oid)?
-            .ok_or_else(|| format!("the blob for {path} is missing from {}", found.path))?;
+        let oid = oid.ok_or_else(|| format!("{path} is not in corpus {} at {}", found.name, &head[..head.len().min(12)]))?;
+        let data = reader.read(&oid)?.ok_or_else(|| format!("the blob for {path} is missing from {}", found.path))?;
         let (sha, lines) = manifest::hash_text(&data);
         let old = before.iter().find(|f| f.path == path);
         if old.is_none_or(|f| f.sha256 != sha || f.lines != Some(lines)) {

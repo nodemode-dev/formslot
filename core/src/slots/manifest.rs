@@ -9,13 +9,7 @@ pub const SCHEMA_VERSION: i64 = 1;
 pub const STATUSES: [&str; 5] = ["proposed", "canonical", "deprecated", "declined", "superseded"];
 const ROLES: [&str; 6] = ["source", "style", "test", "asset", "doc", "example"];
 const PORTS: [&str; 3] = ["verbatim", "adapt", "rename-strings-only"];
-const RELATIONS: [&str; 5] = [
-    "clone-T1",
-    "clone-T2",
-    "clone-T3",
-    "related-similar",
-    "related-same_name",
-];
+const RELATIONS: [&str; 5] = ["clone-T1", "clone-T2", "clone-T3", "related-similar", "related-same_name"];
 
 #[derive(Debug, Clone)]
 pub struct FileEntry {
@@ -38,11 +32,7 @@ pub fn is_id(text: &str) -> bool {
 
 fn is_semver(text: &str) -> bool {
     static CELL: OnceLock<Regex> = OnceLock::new();
-    re(
-        &CELL,
-        r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$",
-    )
-    .is_match(text)
+    re(&CELL, r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$").is_match(text)
 }
 
 pub fn is_sha256(text: &str) -> bool {
@@ -151,11 +141,7 @@ pub fn depends_on(manifest: &Value) -> Vec<String> {
         .get("dependsOn")
         .and_then(|d| d.get("slots"))
         .and_then(Value::as_array)
-        .map(|list| {
-            list.iter()
-                .filter_map(|d| d.get("id").and_then(Value::as_str).map(str::to_string))
-                .collect()
-        })
+        .map(|list| list.iter().filter_map(|d| d.get("id").and_then(Value::as_str).map(str::to_string)).collect())
         .unwrap_or_default()
 }
 
@@ -198,21 +184,21 @@ pub fn validate(m: &Value) -> Vec<String> {
         }
         _ => errors.push("schemaVersion must be an integer of at least 1".to_string()),
     }
-    if let Some(id) = need_text(m, "id", &mut errors) {
-        if !is_id(&id) {
-            errors.push(format!("id '{id}' is not lowercase dotted kebab such as ui.control-rows"));
-        }
+    if let Some(id) = need_text(m, "id", &mut errors)
+        && !is_id(&id)
+    {
+        errors.push(format!("id '{id}' is not lowercase dotted kebab such as ui.control-rows"));
     }
     need_text(m, "title", &mut errors);
-    if let Some(summary) = need_text(m, "summary", &mut errors) {
-        if summary.chars().count() > 280 {
-            errors.push("summary is longer than 280 characters".to_string());
-        }
+    if let Some(summary) = need_text(m, "summary", &mut errors)
+        && summary.chars().count() > 280
+    {
+        errors.push("summary is longer than 280 characters".to_string());
     }
-    if let Some(kind) = need_text(m, "kind", &mut errors) {
-        if !is_kind(&kind) {
-            errors.push(format!("kind '{kind}' is not lowercase kebab"));
-        }
+    if let Some(kind) = need_text(m, "kind", &mut errors)
+        && !is_kind(&kind)
+    {
+        errors.push(format!("kind '{kind}' is not lowercase kebab"));
     }
     let status = need_text(m, "status", &mut errors);
     if let Some(status) = &status {
@@ -226,15 +212,15 @@ pub fn validate(m: &Value) -> Vec<String> {
             }
         }
     }
-    if let Some(by) = m.get("supersededBy") {
-        if !by.as_str().is_some_and(is_id) {
-            errors.push("supersededBy is not a slot id".to_string());
-        }
+    if let Some(by) = m.get("supersededBy")
+        && !by.as_str().is_some_and(is_id)
+    {
+        errors.push("supersededBy is not a slot id".to_string());
     }
-    if let Some(version) = need_text(m, "version", &mut errors) {
-        if !is_semver(&version) {
-            errors.push(format!("version '{version}' is not SemVer 2.0.0"));
-        }
+    if let Some(version) = need_text(m, "version", &mut errors)
+        && !is_semver(&version)
+    {
+        errors.push(format!("version '{version}' is not SemVer 2.0.0"));
     }
     match m.get("origin") {
         Some(origin) if origin.is_object() => {
@@ -244,15 +230,15 @@ pub fn validate(m: &Value) -> Vec<String> {
                     _ => errors.push(format!("origin.{key} is missing")),
                 }
             }
-            if let Some(path) = origin.get("path").and_then(Value::as_str) {
-                if !safe_relative(path) {
-                    errors.push(format!("origin.path '{path}' must be a relative path"));
-                }
+            if let Some(path) = origin.get("path").and_then(Value::as_str)
+                && !safe_relative(path)
+            {
+                errors.push(format!("origin.path '{path}' must be a relative path"));
             }
-            if let Some(commit) = origin.get("commit") {
-                if !commit.as_str().is_some_and(is_commit) {
-                    errors.push("origin.commit must be 7 to 64 lowercase hex characters".to_string());
-                }
+            if let Some(commit) = origin.get("commit")
+                && !commit.as_str().is_some_and(is_commit)
+            {
+                errors.push("origin.commit must be 7 to 64 lowercase hex characters".to_string());
             }
         }
         _ => errors.push("origin is missing".to_string()),
@@ -261,11 +247,7 @@ pub fn validate(m: &Value) -> Vec<String> {
         Some(list) if !list.is_empty() => {
             let mut seen = HashSet::new();
             for (i, item) in list.iter().enumerate() {
-                let label = item
-                    .get("path")
-                    .and_then(Value::as_str)
-                    .map(str::to_string)
-                    .unwrap_or_else(|| format!("#{i}"));
+                let label = item.get("path").and_then(Value::as_str).map(str::to_string).unwrap_or_else(|| format!("#{i}"));
                 match item.get("path").and_then(Value::as_str) {
                     Some(path) if safe_relative(path) => {
                         if !seen.insert(path.to_string()) {
@@ -275,10 +257,10 @@ pub fn validate(m: &Value) -> Vec<String> {
                     Some(path) => errors.push(format!("files {label}: '{path}' must be a relative path without ..")),
                     None => errors.push(format!("files {label}: path is missing")),
                 }
-                if let Some(target) = item.get("target") {
-                    if !target.as_str().is_some_and(safe_relative) {
-                        errors.push(format!("files {label}: target must be a relative path without .."));
-                    }
+                if let Some(target) = item.get("target")
+                    && !target.as_str().is_some_and(safe_relative)
+                {
+                    errors.push(format!("files {label}: target must be a relative path without .."));
                 }
                 match item.get("role").and_then(Value::as_str) {
                     Some(role) if ROLES.contains(&role) => {}
@@ -288,30 +270,30 @@ pub fn validate(m: &Value) -> Vec<String> {
                     Some(port) if PORTS.contains(&port) => {}
                     _ => errors.push(format!("files {label}: port must be one of {}", PORTS.join(" | "))),
                 }
-                if let Some(sha) = item.get("sha256") {
-                    if !sha.as_str().is_some_and(|s| s.is_empty() || is_sha256(s)) {
-                        errors.push(format!("files {label}: sha256 must be 64 lowercase hex characters"));
-                    }
+                if let Some(sha) = item.get("sha256")
+                    && !sha.as_str().is_some_and(|s| s.is_empty() || is_sha256(s))
+                {
+                    errors.push(format!("files {label}: sha256 must be 64 lowercase hex characters"));
                 }
-                if let Some(lines) = item.get("lines") {
-                    if !lines.as_i64().is_some_and(|n| n >= 0) {
-                        errors.push(format!("files {label}: lines must be a non-negative integer"));
-                    }
+                if let Some(lines) = item.get("lines")
+                    && !lines.as_i64().is_some_and(|n| n >= 0)
+                {
+                    errors.push(format!("files {label}: lines must be a non-negative integer"));
                 }
-                if let Some(r) = item.get("renameables") {
-                    if !r.as_array().is_some_and(|a| a.iter().all(Value::is_string)) {
-                        errors.push(format!("files {label}: renameables must be a list of strings"));
-                    }
+                if let Some(r) = item.get("renameables")
+                    && !r.as_array().is_some_and(|a| a.iter().all(Value::is_string))
+                {
+                    errors.push(format!("files {label}: renameables must be a list of strings"));
                 }
             }
         }
         Some(_) => errors.push("files is empty".to_string()),
         None => errors.push("files is missing".to_string()),
     }
-    if let Some(hash) = m.get("contentHash") {
-        if !hash.as_str().is_some_and(|s| s.is_empty() || is_sha256(s)) {
-            errors.push("contentHash must be 64 lowercase hex characters".to_string());
-        }
+    if let Some(hash) = m.get("contentHash")
+        && !hash.as_str().is_some_and(|s| s.is_empty() || is_sha256(s))
+    {
+        errors.push("contentHash must be 64 lowercase hex characters".to_string());
     }
     if let Some(dep) = m.get("dependsOn").and_then(|d| d.get("slots")) {
         match dep.as_array() {
@@ -338,11 +320,7 @@ pub fn validate(m: &Value) -> Vec<String> {
                             errors.push(format!("copies #{i}: {key} is missing"));
                         }
                     }
-                    if !copy
-                        .get("relation")
-                        .and_then(Value::as_str)
-                        .is_some_and(|r| RELATIONS.contains(&r))
-                    {
+                    if !copy.get("relation").and_then(Value::as_str).is_some_and(|r| RELATIONS.contains(&r)) {
                         errors.push(format!("copies #{i}: relation must be one of {}", RELATIONS.join(" | ")));
                     }
                     if !copy.get("score").and_then(Value::as_f64).is_some_and(|s| (0.0..=1.0).contains(&s)) {
@@ -369,9 +347,5 @@ pub fn parse(text: &str) -> crate::Result<Value> {
 
 pub fn check(manifest: &Value) -> crate::Result<()> {
     let errors = validate(manifest);
-    if errors.is_empty() {
-        Ok(())
-    } else {
-        Err(errors.join("; "))
-    }
+    if errors.is_empty() { Ok(()) } else { Err(errors.join("; ")) }
 }

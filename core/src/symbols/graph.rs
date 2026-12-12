@@ -52,11 +52,7 @@ fn parent_dir(path: &str) -> &str {
 }
 
 fn join_norm(dir: &str, rel: &str) -> Option<String> {
-    let mut parts: Vec<&str> = if dir.is_empty() {
-        Vec::new()
-    } else {
-        dir.split('/').collect()
-    };
+    let mut parts: Vec<&str> = if dir.is_empty() { Vec::new() } else { dir.split('/').collect() };
     for segment in rel.split('/') {
         match segment {
             "." | "" => {}
@@ -91,18 +87,10 @@ fn module_file(module: &str, index: &HashMap<String, usize>) -> Option<usize> {
     if module.is_empty() {
         return index.get("__init__.py").copied();
     }
-    index
-        .get(&format!("{module}.py"))
-        .or_else(|| index.get(&format!("{module}/__init__.py")))
-        .copied()
+    index.get(&format!("{module}.py")).or_else(|| index.get(&format!("{module}/__init__.py"))).copied()
 }
 
-fn resolve_py(
-    from: &str,
-    source: &str,
-    names: &[String],
-    index: &HashMap<String, usize>,
-) -> (Option<usize>, Vec<(String, usize)>) {
+fn resolve_py(from: &str, source: &str, names: &[String], index: &HashMap<String, usize>) -> (Option<usize>, Vec<(String, usize)>) {
     let dots = source.chars().take_while(|c| *c == '.').count();
     let rest = source[dots..].replace('.', "/");
     let mut roots: Vec<String> = Vec::new();
@@ -126,11 +114,7 @@ fn resolve_py(
             continue;
         };
         let target = if rest.is_empty() {
-            let init = if module.is_empty() {
-                "__init__.py".to_string()
-            } else {
-                format!("{module}/__init__.py")
-            };
+            let init = if module.is_empty() { "__init__.py".to_string() } else { format!("{module}/__init__.py") };
             index.get(&init).copied()
         } else {
             module_file(&module, index)
@@ -140,11 +124,7 @@ fn resolve_py(
             if name == "*" {
                 continue;
             }
-            let sub = if module.is_empty() {
-                name.clone()
-            } else {
-                format!("{module}/{name}")
-            };
+            let sub = if module.is_empty() { name.clone() } else { format!("{module}/{name}") };
             if let Some(found) = module_file(&sub, index) {
                 subs.push((name.clone(), found));
             }
@@ -157,42 +137,27 @@ fn resolve_py(
 }
 
 fn callable(kind: &str) -> bool {
-    matches!(
-        kind,
-        "function" | "method" | "class" | "const" | "constant" | "tauri_command" | "static" | "struct"
-    )
+    matches!(kind, "function" | "method" | "class" | "const" | "constant" | "tauri_command" | "static" | "struct")
 }
 
 fn typed(kind: &str) -> bool {
-    matches!(
-        kind,
-        "interface" | "type" | "class" | "enum" | "struct" | "trait" | "namespace"
-    )
+    matches!(kind, "interface" | "type" | "class" | "enum" | "struct" | "trait" | "namespace")
 }
 
 fn build(conn: &Connection, corpus_id: i64) -> crate::Result<LinkStats> {
     let format: String = conn
-        .query_row(
-            "SELECT object_format FROM corpus WHERE id = ?1",
-            params![corpus_id],
-            |r| r.get(0),
-        )
+        .query_row("SELECT object_format FROM corpus WHERE id = ?1", params![corpus_id], |r| r.get(0))
         .map_err(sql)?;
-    conn.execute("DELETE FROM edge WHERE corpus_id = ?1", params![corpus_id])
-        .map_err(sql)?;
+    conn.execute("DELETE FROM edge WHERE corpus_id = ?1", params![corpus_id]).map_err(sql)?;
 
     let mut files: Vec<File> = Vec::new();
     let mut index: HashMap<String, usize> = HashMap::new();
     {
         let mut stmt = conn
-            .prepare(
-                "SELECT path, language FROM file WHERE corpus_id = ?1 AND role IN ('source', 'data', 'doc') ORDER BY path",
-            )
+            .prepare("SELECT path, language FROM file WHERE corpus_id = ?1 AND role IN ('source', 'data', 'doc') ORDER BY path")
             .map_err(sql)?;
         let rows = stmt
-            .query_map(params![corpus_id], |r| {
-                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
-            })
+            .query_map(params![corpus_id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
             .map_err(sql)?;
         for row in rows {
             let (path, language) = row.map_err(sql)?;
@@ -269,12 +234,7 @@ fn build(conn: &Connection, corpus_id: i64) -> crate::Result<LinkStats> {
             .map_err(sql)?;
         let rows = stmt
             .query_map(params![corpus_id, format], |r| {
-                Ok((
-                    r.get::<_, String>(0)?,
-                    r.get::<_, String>(1)?,
-                    r.get::<_, String>(2)?,
-                    r.get::<_, i64>(3)?,
-                ))
+                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, i64>(3)?))
             })
             .map_err(sql)?;
         for row in rows {
@@ -282,11 +242,7 @@ fn build(conn: &Connection, corpus_id: i64) -> crate::Result<LinkStats> {
             let Some(&file) = index.get(&path) else {
                 continue;
             };
-            let names: Vec<String> = names
-                .split(',')
-                .filter(|n| !n.is_empty())
-                .map(str::to_string)
-                .collect();
+            let names: Vec<String> = names.split(',').filter(|n| !n.is_empty()).map(str::to_string).collect();
             let mut targets: Vec<(Option<String>, usize)> = Vec::new();
             match files[file].family {
                 "ts" => {
@@ -321,14 +277,7 @@ fn build(conn: &Connection, corpus_id: i64) -> crate::Result<LinkStats> {
                     }
                 }
                 push(
-                    (
-                        path.clone(),
-                        String::new(),
-                        "import",
-                        files[target].path.clone(),
-                        String::new(),
-                        line as u32,
-                    ),
+                    (path.clone(), String::new(), "import", files[target].path.clone(), String::new(), line as u32),
                     &mut edges,
                 );
             }
@@ -357,12 +306,7 @@ fn build(conn: &Connection, corpus_id: i64) -> crate::Result<LinkStats> {
         .map_err(sql)?;
     let rows = stmt
         .query_map(params![corpus_id, format], |r| {
-            Ok((
-                r.get::<_, String>(0)?,
-                r.get::<_, String>(1)?,
-                r.get::<_, String>(2)?,
-                r.get::<_, i64>(3)?,
-            ))
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, i64>(3)?))
         })
         .map_err(sql)?;
     for row in rows {
@@ -389,12 +333,7 @@ fn build(conn: &Connection, corpus_id: i64) -> crate::Result<LinkStats> {
             "invoke" => {
                 let cands: Vec<usize> = by_name
                     .get(&name)
-                    .map(|v| {
-                        v.iter()
-                            .copied()
-                            .filter(|&id| units[id].kind == "tauri_command")
-                            .collect()
-                    })
+                    .map(|v| v.iter().copied().filter(|&id| units[id].kind == "tauri_command").collect())
                     .unwrap_or_default();
                 match cands.len() {
                     0 => {
@@ -416,10 +355,7 @@ fn build(conn: &Connection, corpus_id: i64) -> crate::Result<LinkStats> {
                     .map(|v| {
                         v.iter()
                             .copied()
-                            .filter(|&id| {
-                                accepts(&units[id].kind)
-                                    && files[units[id].file].family == files[file].family
-                            })
+                            .filter(|&id| accepts(&units[id].kind) && files[units[id].file].family == files[file].family)
                             .collect()
                     })
                     .unwrap_or_default();
@@ -427,26 +363,11 @@ fn build(conn: &Connection, corpus_id: i64) -> crate::Result<LinkStats> {
                     stats.unresolved += 1;
                     continue;
                 }
-                let from_imports: Vec<usize> = imported_names
-                    .get(&(file, name.clone()))
-                    .cloned()
-                    .unwrap_or_default();
+                let from_imports: Vec<usize> = imported_names.get(&(file, name.clone())).cloned().unwrap_or_default();
                 let stages: [Vec<usize>; 4] = [
-                    cands
-                        .iter()
-                        .copied()
-                        .filter(|&id| from_imports.contains(&units[id].file))
-                        .collect(),
-                    cands
-                        .iter()
-                        .copied()
-                        .filter(|&id| imported_files[file].contains(&units[id].file))
-                        .collect(),
-                    cands
-                        .iter()
-                        .copied()
-                        .filter(|&id| units[id].file == file)
-                        .collect(),
+                    cands.iter().copied().filter(|&id| from_imports.contains(&units[id].file)).collect(),
+                    cands.iter().copied().filter(|&id| imported_files[file].contains(&units[id].file)).collect(),
+                    cands.iter().copied().filter(|&id| units[id].file == file).collect(),
                     cands.clone(),
                 ];
                 let mut chosen = None;

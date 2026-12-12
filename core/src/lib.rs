@@ -6,8 +6,8 @@ pub mod binres;
 pub mod check;
 pub mod config;
 pub mod connect;
-pub mod count;
 pub mod corpus;
+pub mod count;
 pub mod dedup;
 #[cfg(feature = "dense")]
 pub mod dense;

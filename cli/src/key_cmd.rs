@@ -107,7 +107,9 @@ fn status(args: &[String]) -> ExitCode {
     if status.env {
         println!("{ANTHROPIC_ENV} is set in this shell; it is used only when no key is saved.");
     }
-    println!("The key is used by one command, `formslot pack --count remote`, which sends the pack text to api.anthropic.com to count its tokens.");
+    println!(
+        "The key is used by one command, `formslot pack --count remote`, which sends the pack text to api.anthropic.com to count its tokens."
+    );
     ExitCode::SUCCESS
 }
 

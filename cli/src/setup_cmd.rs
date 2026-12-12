@@ -18,7 +18,8 @@ use crate::key_left;
 static BUSY: AtomicBool = AtomicBool::new(false);
 static INTERRUPTED: AtomicBool = AtomicBool::new(false);
 
-const LEFT: &str = "Stopped. Nothing is left half-done: what you already finished is kept, and you can run the same command again to carry on.";
+const LEFT: &str =
+    "Stopped. Nothing is left half-done: what you already finished is kept, and you can run the same command again to carry on.";
 
 fn leave() -> ! {
     println!("\n{LEFT}");
@@ -131,7 +132,15 @@ struct Options {
 }
 
 fn parse(args: &[String]) -> Result<Options, String> {
-    let mut o = Options { yes: false, dry: false, no_path: false, status: false, remove: false, purge: false, repos: Vec::new() };
+    let mut o = Options {
+        yes: false,
+        dry: false,
+        no_path: false,
+        status: false,
+        remove: false,
+        purge: false,
+        repos: Vec::new(),
+    };
     let mut i = 0;
     while i < args.len() {
         let a = args[i].as_str();
@@ -239,7 +248,9 @@ pub fn run(args: &[String]) -> ExitCode {
         Ok(o) => o,
         Err(e) => {
             eprintln!("formslot: {e}");
-            eprintln!("usage: formslot setup [--yes] [--repo PATH]... [--no-path] [--dry-run] | --status | --remove [--yes] [--purge] [--dry-run]");
+            eprintln!(
+                "usage: formslot setup [--yes] [--repo PATH]... [--no-path] [--dry-run] | --status | --remove [--yes] [--purge] [--dry-run]"
+            );
             return ExitCode::from(2);
         }
     };
@@ -288,7 +299,9 @@ impl Setup {
     fn go(&mut self) -> ExitCode {
         let dry = self.opts.dry;
         println!("{}", self.ui.paint("1", &format!("formslot {VERSION} setup")));
-        println!("This gets formslot ready in six short steps. Press Enter to accept the answer in [brackets]. Press Ctrl+C at any time to stop; you can run setup again later and it will pick up where it left off.");
+        println!(
+            "This gets formslot ready in six short steps. Press Enter to accept the answer in [brackets]. Press Ctrl+C at any time to stop; you can run setup again later and it will pick up where it left off."
+        );
         if dry {
             println!("{}", self.ui.paint("33", "Dry run: nothing will be changed. This only says what would happen."));
         }
@@ -318,7 +331,11 @@ impl Setup {
     }
 
     fn step_check(&mut self) -> bool {
-        self.ui.heading(1, "Check this computer", "formslot needs git to read your projects; the other tools make it more useful.");
+        self.ui.heading(
+            1,
+            "Check this computer",
+            "formslot needs git to read your projects; the other tools make it more useful.",
+        );
         let mut git_ok = true;
         for t in engine::check_tools() {
             match &t.found {
@@ -349,7 +366,11 @@ impl Setup {
     }
 
     fn step_install(&mut self) {
-        self.ui.heading(2, "Put formslot on this computer", "so you can type `formslot` in any terminal window, and Claude Code can find it.");
+        self.ui.heading(
+            2,
+            "Put formslot on this computer",
+            "so you can type `formslot` in any terminal window, and Claude Code can find it.",
+        );
         let Some(dir) = engine::user_bin_dir() else {
             self.ui.tag("skipped", "could not work out a folder for your programs");
             self.skipped.push("copying formslot to a program folder".into());
@@ -367,9 +388,15 @@ impl Setup {
             }
             state => {
                 let (plain, ask) = if state == Placement::Absent {
-                    (format!("copy formslot to {}", engine::shown(&dir)), format!("Copy formslot to {}?", engine::shown(&dir)))
+                    (
+                        format!("copy formslot to {}", engine::shown(&dir)),
+                        format!("Copy formslot to {}?", engine::shown(&dir)),
+                    )
                 } else {
-                    (format!("replace the older copy of formslot in {}", engine::shown(&dir)), format!("Replace the older copy of formslot in {}?", engine::shown(&dir)))
+                    (
+                        format!("replace the older copy of formslot in {}", engine::shown(&dir)),
+                        format!("Replace the older copy of formslot in {}?", engine::shown(&dir)),
+                    )
                 };
                 if dry {
                     self.ui.tag("would", &plain);
@@ -424,7 +451,13 @@ impl Setup {
         }
         let plan = engine::rc_plan(dir);
         if engine::rc_has(&plan) {
-            self.ui.tag("done", &format!("{} already adds it; open a new terminal window to use it", plan.file.as_ref().map(|f| f.display().to_string()).unwrap_or_default()));
+            self.ui.tag(
+                "done",
+                &format!(
+                    "{} already adds it; open a new terminal window to use it",
+                    plan.file.as_ref().map(|f| f.display().to_string()).unwrap_or_default()
+                ),
+            );
             self.kept.push("your shell settings already include the formslot folder".into());
             self.path_ok = true;
             return;
@@ -432,7 +465,10 @@ impl Setup {
         self.ui.say(&format!("Your terminal does not look in {} yet. This line fixes that:", dir.display()));
         self.ui.say(&format!("    {}", plan.line));
         let Some(file) = plan.file.clone() else {
-            self.ui.tag("skipped", "I do not know your shell's settings file; add the line above to it yourself, then open a new terminal");
+            self.ui.tag(
+                "skipped",
+                "I do not know your shell's settings file; add the line above to it yourself, then open a new terminal",
+            );
             self.skipped.push("adding the formslot folder to your PATH (add the line yourself)".into());
             return;
         };
@@ -455,7 +491,8 @@ impl Setup {
                 if let Some(b) = change.backup {
                     self.ui.say(&format!("Backup saved as {}", b.display()));
                 }
-                self.ui.tag("done", &format!("added to {}. Open a new terminal window for it to take effect.", file.display()));
+                self.ui
+                    .tag("done", &format!("added to {}. Open a new terminal window for it to take effect.", file.display()));
                 self.done.push(format!("added the formslot folder to {}", file.display()));
                 self.path_ok = true;
             }
@@ -479,7 +516,10 @@ impl Setup {
             self.ui.tag("would", &format!("add {} to your user PATH", dir.display()));
             return;
         }
-        if !self.ui.confirm(&format!("Add {} to your PATH so new terminals find formslot?", dir.display()), true) {
+        if !self
+            .ui
+            .confirm(&format!("Add {} to your PATH so new terminals find formslot?", dir.display()), true)
+        {
             self.ui.tag("skipped", "not changed");
             self.ui.say(&format!("To add it yourself, run in PowerShell: {script}"));
             self.skipped.push("adding the formslot folder to your PATH".into());
@@ -492,7 +532,13 @@ impl Setup {
         };
         let word = text.lines().rev().map(str::trim).find(|l| !l.is_empty()).unwrap_or("").to_string();
         if ok && word == "added" {
-            self.ui.tag("done", &format!("your user PATH now lists it (the old value is saved in {}). Open a new terminal window for it to take effect.", engine::shown(&backup)));
+            self.ui.tag(
+                "done",
+                &format!(
+                    "your user PATH now lists it (the old value is saved in {}). Open a new terminal window for it to take effect.",
+                    engine::shown(&backup)
+                ),
+            );
             self.done.push("added the formslot folder to your PATH".into());
             self.path_ok = true;
         } else if ok && word == "present" {
@@ -507,8 +553,16 @@ impl Setup {
     }
 
     fn step_service(&mut self) {
-        self.ui.heading(3, "Start formslot", "a small helper that runs quietly on this computer only and answers Claude Code. It stops by itself when idle.");
-        let (running, line) = if config::data_dir_path().exists() { run_self(&self.bin, &["status"], None, false) } else { (false, String::new()) };
+        self.ui.heading(
+            3,
+            "Start formslot",
+            "a small helper that runs quietly on this computer only and answers Claude Code. It stops by itself when idle.",
+        );
+        let (running, line) = if config::data_dir_path().exists() {
+            run_self(&self.bin, &["status"], None, false)
+        } else {
+            (false, String::new())
+        };
         if running {
             self.ui.tag("done", &format!("already running: {}", first_line(&line)));
             self.kept.push("the service was already running".into());
@@ -534,11 +588,17 @@ impl Setup {
     fn validate(&self, raw: &str) -> Result<(PathBuf, String), String> {
         let path = resolve(raw);
         if !path.is_dir() {
-            return Err(format!("I cannot find a folder at {}. Check the spelling, or drag the folder from your file manager into this window.", path.display()));
+            return Err(format!(
+                "I cannot find a folder at {}. Check the spelling, or drag the folder from your file manager into this window.",
+                path.display()
+            ));
         }
         let repo = Repo::open(&path).map_err(|_| format!("{} is a folder, but not a git repository (git has not been set up in it). formslot works on git projects; pick another folder, or run `git init` there first.", path.display()))?;
         if repo.rev_parse("HEAD").is_err() {
-            return Err(format!("{} is a git repository with no saved commits yet. Make a first commit, then add it.", path.display()));
+            return Err(format!(
+                "{} is a git repository with no saved commits yet. Make a first commit, then add it.",
+                path.display()
+            ));
         }
         let top = repo.toplevel().to_path_buf();
         let name = top.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
@@ -549,10 +609,13 @@ impl Setup {
         let (top, name) = self.validate(raw)?;
         let known = indexed().iter().any(|(_, p, _)| Path::new(p) == top);
         if self.opts.dry {
-            self.ui.tag("would", &format!("{} {} ({})", if known { "refresh" } else { "index" }, name, engine::shown(&top)));
+            self.ui
+                .tag("would", &format!("{} {} ({})", if known { "refresh" } else { "index" }, name, engine::shown(&top)));
             return Ok(name);
         }
-        self.ui.say(&format!("Reading {name}. A first read of a big project can take a minute; Ctrl+C waits until this project is finished."));
+        self.ui.say(&format!(
+            "Reading {name}. A first read of a big project can take a minute; Ctrl+C waits until this project is finished."
+        ));
         let stop = Arc::new(AtomicBool::new(false));
         let spin = io::stdout().is_terminal().then(|| {
             let stop = stop.clone();
@@ -577,9 +640,21 @@ impl Setup {
             result
         });
         let (found, run) = result.map_err(|e| format!("indexing {name} failed: {e}"))?;
-        self.ui.tag("done", &format!("{}: {} files read in {} ms{}", found.name, found.files, run.millis, if known { " (refreshed)" } else { "" }));
+        self.ui.tag(
+            "done",
+            &format!(
+                "{}: {} files read in {} ms{}",
+                found.name,
+                found.files,
+                run.millis,
+                if known { " (refreshed)" } else { "" }
+            ),
+        );
         if run.secrets > 0 {
-            self.ui.say(&format!("Note: {} possible passwords or keys were found in {}. formslot keeps them out of what it shows to Claude.", run.secrets, found.name));
+            self.ui.say(&format!(
+                "Note: {} possible passwords or keys were found in {}. formslot keeps them out of what it shows to Claude.",
+                run.secrets, found.name
+            ));
         }
         self.done.push(format!("{} {}", if known { "refreshed" } else { "indexed" }, found.name));
         self.added.push(top.to_string_lossy().to_string());
@@ -587,7 +662,11 @@ impl Setup {
     }
 
     fn step_projects(&mut self) {
-        self.ui.heading(4, "Add your projects", "formslot can only help with projects it has read. Each one must be a git repository.");
+        self.ui.heading(
+            4,
+            "Add your projects",
+            "formslot can only help with projects it has read. Each one must be a git repository.",
+        );
         let repos = std::mem::take(&mut self.opts.repos);
         for r in &repos {
             if let Err(e) = self.index(r) {
@@ -599,7 +678,10 @@ impl Setup {
         let existing = indexed();
         if self.opts.yes || self.opts.dry {
             if repos.is_empty() {
-                self.ui.tag("skipped", "no project given; add one later with `formslot add PATH` or run `formslot setup --repo PATH`");
+                self.ui.tag(
+                    "skipped",
+                    "no project given; add one later with `formslot add PATH` or run `formslot setup --repo PATH`",
+                );
                 self.skipped.push("adding a project".into());
             }
             self.list();
@@ -619,7 +701,11 @@ impl Setup {
             .map(|c| engine::shown(&c));
         let mut count = 0;
         loop {
-            let question = if default.is_some() { "Which folder holds your project? (you can drag it into this window)" } else { "Folder of a project to add (drag it here), or press Enter to skip:" };
+            let question = if default.is_some() {
+                "Which folder holds your project? (you can drag it into this window)"
+            } else {
+                "Folder of a project to add (drag it here), or press Enter to skip:"
+            };
             let answer = self.ui.ask(question, default.as_deref());
             if answer.trim().is_empty() {
                 break;
@@ -653,7 +739,11 @@ impl Setup {
     }
 
     fn step_connect(&mut self) {
-        self.ui.heading(5, "Connect Claude Code", "this is what lets Claude Code ask formslot before it writes code that already exists.");
+        self.ui.heading(
+            5,
+            "Connect Claude Code",
+            "this is what lets Claude Code ask formslot before it writes code that already exists.",
+        );
         let candidates: Vec<(String, String)> = if self.opts.yes || self.opts.dry {
             indexed().into_iter().filter(|(_, p, _)| self.added.contains(p)).map(|(n, p, _)| (n, p)).collect()
         } else {
@@ -707,11 +797,14 @@ impl Setup {
         }
         if !linked.is_empty() {
             self.ui.say("");
-            self.ui.say("One step is left that only you can do. Claude Code asks before it trusts a new tool, so, for each project:");
+            self.ui
+                .say("One step is left that only you can do. Claude Code asks before it trusts a new tool, so, for each project:");
             for (name, path) in &linked {
                 self.ui.say(&format!("  {name}:  cd \"{}\"   then   claude", engine::shown(Path::new(path))));
             }
-            self.ui.say("When Claude Code asks whether to use the \"formslot\" server, choose to approve it. You only do this once per project.");
+            self.ui.say(
+                "When Claude Code asks whether to use the \"formslot\" server, choose to approve it. You only do this once per project.",
+            );
         }
     }
 
@@ -775,7 +868,9 @@ pub fn bare() -> ExitCode {
     let projects = indexed();
     if projects.is_empty() {
         println!("{}", ui.paint("1", &format!("Welcome to formslot {VERSION}")));
-        println!("formslot remembers what your projects already contain, such as functions, components and the rules you set, and hands it to Claude Code so it reuses your code instead of writing it again.");
+        println!(
+            "formslot remembers what your projects already contain, such as functions, components and the rules you set, and hands it to Claude Code so it reuses your code instead of writing it again."
+        );
         println!("It runs on this computer, and reading your projects does not send them anywhere.");
         println!();
         if ui.confirm("Set it up now?", true) {
@@ -788,7 +883,10 @@ pub fn bare() -> ExitCode {
     let (_, line) = run_self(&exe, &["status"], None, false);
     let line = first_line(&line);
     println!("{}", ui.paint("1", &format!("formslot {VERSION}")));
-    println!("  Service:  {}", if line.is_empty() { "not running (start it with `formslot start`)".to_string() } else { line });
+    println!(
+        "  Service:  {}",
+        if line.is_empty() { "not running (start it with `formslot start`)".to_string() } else { line }
+    );
     let names: Vec<&str> = projects.iter().map(|(n, _, _)| n.as_str()).collect();
     println!("  Projects: {} indexed ({})", projects.len(), names.join(", "));
     println!();
@@ -826,7 +924,11 @@ fn live_pid() -> Option<u32> {
     if !config::data_dir_path().join("service.json").exists() {
         return None;
     }
-    formslot_core::discovery::read().ok().flatten().map(|i| i.pid).filter(|p| formslot_core::discovery::pid_alive(*p))
+    formslot_core::discovery::read()
+        .ok()
+        .flatten()
+        .map(|i| i.pid)
+        .filter(|p| formslot_core::discovery::pid_alive(*p))
 }
 
 fn path_files() -> Vec<PathBuf> {
@@ -837,11 +939,15 @@ fn windows_path_has(dir: &Path) -> bool {
     if !cfg!(windows) {
         return false;
     }
-    let out = Command::new("powershell").args(["-NoProfile", "-Command", &engine::windows_path_has_script(dir)]).output();
+    let out = Command::new("powershell")
+        .args(["-NoProfile", "-Command", &engine::windows_path_has_script(dir)])
+        .output();
     out.map(|o| String::from_utf8_lossy(&o.stdout).trim() == "yes").unwrap_or(false)
 }
 
-fn connections() -> Vec<(String, String, Option<(bool, bool)>)> {
+type ConnectionRow = (String, String, Option<(bool, bool)>);
+
+fn connections() -> Vec<ConnectionRow> {
     indexed()
         .into_iter()
         .map(|(n, p, _)| {
@@ -861,7 +967,10 @@ fn status() -> ExitCode {
             let (_, v) = run_self(p, &["version"], None, false);
             ui.say(&format!("Program:      {} ({})", engine::shown(p), first_line(&v)));
         }
-        None => ui.say(&format!("Program:      not in your program folder{}", dir.as_ref().map(|d| format!(" ({})", engine::shown(d))).unwrap_or_default())),
+        None => ui.say(&format!(
+            "Program:      not in your program folder{}",
+            dir.as_ref().map(|d| format!(" ({})", engine::shown(d))).unwrap_or_default()
+        )),
     }
     if cfg!(windows) {
         match &dir {
@@ -897,7 +1006,11 @@ fn status() -> ExitCode {
         }
     }
     let data = config::data_dir_path();
-    ui.say(&format!("Data folder:  {}{}", engine::shown(&data), if data.exists() { "" } else { " (not there)" }));
+    ui.say(&format!(
+        "Data folder:  {}{}",
+        engine::shown(&data),
+        if data.exists() { "" } else { " (not there)" }
+    ));
     println!();
     println!("To undo what setup did, run: formslot setup --remove");
     ExitCode::SUCCESS
@@ -927,14 +1040,25 @@ fn remove(opts: Options, interactive: bool) -> ExitCode {
     let mut ui = Ui::new(opts.yes || opts.dry);
     ui.total = 5;
     let key = keys::status(keys::ANTHROPIC, keys::ANTHROPIC_ENV).place;
-    let mut r = Remove { ui, opts, bin: own_bin(), done: Vec::new(), gone: Vec::new(), kept: Vec::new(), failed: false, key };
+    let mut r = Remove {
+        ui,
+        opts,
+        bin: own_bin(),
+        done: Vec::new(),
+        gone: Vec::new(),
+        kept: Vec::new(),
+        failed: false,
+        key,
+    };
     r.go()
 }
 
 impl Remove {
     fn go(&mut self) -> ExitCode {
         println!("{}", self.ui.paint("1", &format!("formslot {VERSION} remove")));
-        println!("This undoes what setup did, in five short steps. Press Enter to accept the answer in [brackets]. Each step can be skipped, and you can run it again later: what is already gone is just reported.");
+        println!(
+            "This undoes what setup did, in five short steps. Press Enter to accept the answer in [brackets]. Each step can be skipped, and you can run it again later: what is already gone is just reported."
+        );
         if self.opts.dry {
             println!("{}", self.ui.paint("33", "Dry run: nothing will be changed. This only says what would happen."));
         }
@@ -1004,7 +1128,8 @@ impl Remove {
                         }
                     } else {
                         self.ui.tag("skipped", &format!("{name} left connected"));
-                        self.kept.push(format!("{name} is still connected (its hooks will complain once the program is removed)"));
+                        self.kept
+                            .push(format!("{name} is still connected (its hooks will complain once the program is removed)"));
                     }
                 }
             }
@@ -1041,7 +1166,11 @@ impl Remove {
     }
 
     fn step_path(&mut self) {
-        self.ui.heading(3, "Take formslot off your PATH", "this removes only the lines setup added, nothing else in your shell settings; a backup copy is saved first.");
+        self.ui.heading(
+            3,
+            "Take formslot off your PATH",
+            "this removes only the lines setup added, nothing else in your shell settings; a backup copy is saved first.",
+        );
         if cfg!(windows) {
             self.step_path_windows();
             return;
@@ -1054,7 +1183,8 @@ impl Remove {
         }
         for file in files {
             if self.opts.dry {
-                self.ui.tag("would", &format!("save a backup of {} and remove the formslot lines from it", file.display()));
+                self.ui
+                    .tag("would", &format!("save a backup of {} and remove the formslot lines from it", file.display()));
                 continue;
             }
             if !self.ui.confirm(&format!("Remove the formslot lines from {}?", file.display()), true) {
@@ -1067,7 +1197,10 @@ impl Remove {
                     if let Some(b) = change.backup {
                         self.ui.say(&format!("Backup saved as {}", b.display()));
                     }
-                    self.ui.tag("done", &format!("removed from {}. Open a new terminal window for it to take effect.", file.display()));
+                    self.ui.tag(
+                        "done",
+                        &format!("removed from {}. Open a new terminal window for it to take effect.", file.display()),
+                    );
                     self.done.push(format!("removed the formslot lines from {}", file.display()));
                 }
                 Err(e) => {
@@ -1090,25 +1223,43 @@ impl Remove {
             return;
         }
         if self.opts.dry {
-            self.ui.tag("would", &format!("save your user PATH to a backup file and remove {} from it", dir.display()));
+            self.ui
+                .tag("would", &format!("save your user PATH to a backup file and remove {} from it", dir.display()));
             return;
         }
-        if !self.ui.confirm(&format!("Remove {} from your user PATH? A backup of the old value is saved first.", dir.display()), true) {
+        if !self.ui.confirm(
+            &format!("Remove {} from your user PATH? A backup of the old value is saved first.", dir.display()),
+            true,
+        ) {
             self.ui.tag("skipped", "not changed");
             self.kept.push("the formslot folder in your PATH".into());
             return;
         }
         let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-        let backup = engine::home_dir().unwrap_or_else(|| PathBuf::from(".")).join(format!("formslot-user-path-backup-{stamp}.txt"));
+        let backup = engine::home_dir()
+            .unwrap_or_else(|| PathBuf::from("."))
+            .join(format!("formslot-user-path-backup-{stamp}.txt"));
         let script = engine::windows_path_remove_script(&dir, &backup);
         let out = critical(|| Command::new("powershell").args(["-NoProfile", "-Command", &script]).output());
         let word = match &out {
-            Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout).lines().rev().map(str::trim).find(|l| !l.is_empty()).unwrap_or("").to_string(),
+            Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout)
+                .lines()
+                .rev()
+                .map(str::trim)
+                .find(|l| !l.is_empty())
+                .unwrap_or("")
+                .to_string(),
             _ => String::new(),
         };
         match word.as_str() {
             "removed" => {
-                self.ui.tag("done", &format!("removed from your user PATH (the old value is saved in {}). Open a new terminal window for it to take effect.", engine::shown(&backup)));
+                self.ui.tag(
+                    "done",
+                    &format!(
+                        "removed from your user PATH (the old value is saved in {}). Open a new terminal window for it to take effect.",
+                        engine::shown(&backup)
+                    ),
+                );
                 self.done.push("removed the formslot folder from your PATH".into());
             }
             "absent" => {
@@ -1124,7 +1275,11 @@ impl Remove {
     }
 
     fn step_program(&mut self) {
-        self.ui.heading(4, "Remove the formslot program", "the copy setup placed in your program folder. The folder you downloaded formslot into is not touched.");
+        self.ui.heading(
+            4,
+            "Remove the formslot program",
+            "the copy setup placed in your program folder. The folder you downloaded formslot into is not touched.",
+        );
         let Some(dir) = engine::user_bin_dir() else {
             self.ui.tag("done", "no program folder is known");
             return;
@@ -1139,12 +1294,18 @@ impl Remove {
             if engine::placed_by_setup(&dir) {
                 self.ui.tag("would", &format!("delete {}", engine::shown(&target)));
             } else {
-                self.ui.tag("would", &format!("ask before deleting {}: setup did not place it (--yes would leave it)", engine::shown(&target)));
+                self.ui.tag(
+                    "would",
+                    &format!("ask before deleting {}: setup did not place it (--yes would leave it)", engine::shown(&target)),
+                );
             }
             return;
         }
         if let Some(pid) = live_pid() {
-            self.ui.tag("problem", &format!("the service is still running (pid {pid}); on Windows the program cannot be deleted while it runs"));
+            self.ui.tag(
+                "problem",
+                &format!("the service is still running (pid {pid}); on Windows the program cannot be deleted while it runs"),
+            );
         }
         if !engine::placed_by_setup(&dir) {
             self.ui.say(&format!("WARNING: {} is not the copy setup placed (it differs from this program and setup did not record it). It may be a different program with the same name.", engine::shown(&target)));
@@ -1170,7 +1331,8 @@ impl Remove {
             }
             Err(e) => {
                 self.ui.tag("problem", &e);
-                self.ui.say("If it is in use, stop the service and close other terminals using it, then run this again.");
+                self.ui
+                    .say("If it is in use, stop the service and close other terminals using it, then run this again.");
                 self.kept.push("the program (it failed)".into());
                 self.failed = true;
             }
@@ -1178,7 +1340,11 @@ impl Remove {
     }
 
     fn step_data(&mut self) {
-        self.ui.heading(5, "Your saved data", "this is separate from the program: the index of your projects, what formslot remembers, and its log.");
+        self.ui.heading(
+            5,
+            "Your saved data",
+            "this is separate from the program: the index of your projects, what formslot remembers, and its log.",
+        );
         let data = config::data_dir_path();
         if !data.exists() {
             self.ui.tag("done", &format!("{} is already gone", engine::shown(&data)));
@@ -1196,7 +1362,8 @@ impl Remove {
             if wanted {
                 self.ui.tag("would", &format!("delete {} and everything in it (--purge)", engine::shown(&data)));
             } else {
-                self.ui.tag("would", "ask whether to delete it (the answer defaults to No); --yes alone never deletes it");
+                self.ui
+                    .tag("would", "ask whether to delete it (the answer defaults to No); --yes alone never deletes it");
                 self.kept.push(format!("the data folder {}", engine::shown(&data)));
             }
             return;
@@ -1212,7 +1379,10 @@ impl Remove {
             return;
         }
         if let Some(pid) = live_pid() {
-            self.ui.tag("problem", &format!("the service is still running (pid {pid}), so the data folder was not deleted; stop it and run this again"));
+            self.ui.tag(
+                "problem",
+                &format!("the service is still running (pid {pid}), so the data folder was not deleted; stop it and run this again"),
+            );
             self.kept.push(format!("the data folder {}", engine::shown(&data)));
             self.failed = true;
             return;
@@ -1271,8 +1441,25 @@ mod tests {
     use super::*;
 
     fn removal(key: Option<Place>) -> Remove {
-        let opts = Options { yes: true, dry: true, no_path: false, status: false, remove: true, purge: false, repos: Vec::new() };
-        Remove { ui: Ui::new(true), opts, bin: PathBuf::from("formslot"), done: Vec::new(), gone: Vec::new(), kept: Vec::new(), failed: false, key }
+        let opts = Options {
+            yes: true,
+            dry: true,
+            no_path: false,
+            status: false,
+            remove: true,
+            purge: false,
+            repos: Vec::new(),
+        };
+        Remove {
+            ui: Ui::new(true),
+            opts,
+            bin: PathBuf::from("formslot"),
+            done: Vec::new(),
+            gone: Vec::new(),
+            kept: Vec::new(),
+            failed: false,
+            key,
+        }
     }
 
     #[test]

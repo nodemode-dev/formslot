@@ -166,17 +166,11 @@ pub fn list(conn: &Connection, filter: &Filter) -> crate::Result<Vec<Record>> {
         values.push(anchor.clone().into());
         clauses.push(format!("anchor = ?{}", values.len()));
     }
-    let wher = if clauses.is_empty() {
-        String::new()
-    } else {
-        format!(" WHERE {}", clauses.join(" AND "))
-    };
+    let wher = if clauses.is_empty() { String::new() } else { format!(" WHERE {}", clauses.join(" AND ")) };
     let limit = filter.limit.map(|n| format!(" LIMIT {n}")).unwrap_or_default();
     let query = format!("SELECT {COLUMNS} FROM memory_record{wher} ORDER BY id{limit}");
     let mut stmt = conn.prepare(&query).map_err(sql)?;
-    let rows = stmt
-        .query_map(rusqlite::params_from_iter(values.iter()), from_row)
-        .map_err(sql)?;
+    let rows = stmt.query_map(rusqlite::params_from_iter(values.iter()), from_row).map_err(sql)?;
     let mut out = Vec::new();
     for row in rows {
         out.push(row.map_err(sql)?);
@@ -191,9 +185,7 @@ pub fn counts(conn: &Connection, corpus_id: Option<i64>) -> crate::Result<Vec<(S
              WHERE (?1 IS NULL OR corpus_id = ?1) GROUP BY kind, status ORDER BY kind, status",
         )
         .map_err(sql)?;
-    let rows = stmt
-        .query_map(params![corpus_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
-        .map_err(sql)?;
+    let rows = stmt.query_map(params![corpus_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).map_err(sql)?;
     let mut out = Vec::new();
     for row in rows {
         out.push(row.map_err(sql)?);

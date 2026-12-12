@@ -110,16 +110,16 @@ pub fn rank_entries(conn: &Connection, corpus_id: i64) -> crate::Result<Map> {
     }
     let mut score: Vec<f64> = graph.rank.clone();
     for (i, n) in graph.nodes.iter().enumerate() {
-        if n.kind == "method" {
-            if let Some((parent, _)) = n.qualified.rsplit_once('.') {
-                if let Some(&p) = by_key.get(&(n.path.as_str(), parent)) {
-                    score[p] += graph.rank[i];
-                }
-            }
+        if n.kind == "method"
+            && let Some((parent, _)) = n.qualified.rsplit_once('.')
+            && let Some(&p) = by_key.get(&(n.path.as_str(), parent))
+        {
+            score[p] += graph.rank[i];
         }
     }
     let mut per_file: HashMap<&str, usize> = HashMap::new();
-    let eligible = |n: &rank::Node| n.exported && !SKIP_KINDS.contains(&n.kind.as_str()) && !n.name.starts_with('_') && !super::is_test_path(&n.path);
+    let eligible =
+        |n: &rank::Node| n.exported && !SKIP_KINDS.contains(&n.kind.as_str()) && !n.name.starts_with('_') && !super::is_test_path(&n.path);
     for n in graph.nodes.iter().filter(|n| eligible(n)) {
         *per_file.entry(n.path.as_str()).or_insert(0) += 1;
     }
@@ -251,9 +251,7 @@ pub fn languages(conn: &Connection, corpus_id: i64) -> crate::Result<Vec<(String
              GROUP BY language ORDER BY COUNT(*) DESC, language LIMIT 6",
         )
         .map_err(sql)?;
-    let rows = stmt
-        .query_map(params![corpus_id], |r| Ok((r.get(0)?, r.get(1)?)))
-        .map_err(sql)?;
+    let rows = stmt.query_map(params![corpus_id], |r| Ok((r.get(0)?, r.get(1)?))).map_err(sql)?;
     rows.collect::<Result<Vec<_>, _>>().map_err(sql)
 }
 
@@ -334,9 +332,7 @@ pub fn formmap(conn: &Connection, target: &Target, budget: usize) -> crate::Resu
     let bare = formmap_head(target, &langs, &rules, &cards, 0, 0);
     let minimum = tokens::code_text(&bare);
     if minimum > budget {
-        return Err(format!(
-            "--tokens {budget} is too small for a FORMMAP: the header alone needs {minimum} tokens"
-        ));
+        return Err(format!("--tokens {budget} is too small for a FORMMAP: the header alone needs {minimum} tokens"));
     }
     let ceiling = (budget * HEAD_SHARE_PERCENT / 100).max(minimum);
     let mut head = formmap_head(target, &langs, &rules, &cards, keep_rules, keep_slots);

@@ -87,7 +87,11 @@ pub fn run(args: &[String]) -> ExitCode {
             if f["matchesManifest"] == true { "matches manifest" } else { "differs from manifest hash" },
             text(&f["port"]),
             if f["truncated"] == true { " · TRUNCATED" } else { "" },
-            if f["redactions"].as_u64().unwrap_or(0) > 0 { format!(" · {} redacted", f["redactions"]) } else { String::new() }
+            if f["redactions"].as_u64().unwrap_or(0) > 0 {
+                format!(" · {} redacted", f["redactions"])
+            } else {
+                String::new()
+            }
         );
         if let Some(note) = f["note"].as_str() {
             println!("({note})");

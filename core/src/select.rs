@@ -77,11 +77,61 @@ const LANGUAGES: &[(&str, &[&str])] = &[
 ];
 
 const BINARY_EXTENSIONS: &[&str] = &[
-    "png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "icns", "tif", "tiff", "psd", "exr", "af",
-    "afdesign", "icc", "woff", "woff2", "ttf", "otf", "eot", "wasm", "onnx", "safetensors", "pt",
-    "pth", "ckpt", "bin", "zip", "gz", "tgz", "xz", "bz2", "zst", "7z", "rar", "pdf", "mp3",
-    "wav", "flac", "ogg", "mp4", "mov", "webm", "mkv", "dll", "so", "dylib", "exe", "a", "o",
-    "lib", "shc", "pyc", "sqlite", "db",
+    "png",
+    "jpg",
+    "jpeg",
+    "gif",
+    "webp",
+    "bmp",
+    "ico",
+    "icns",
+    "tif",
+    "tiff",
+    "psd",
+    "exr",
+    "af",
+    "afdesign",
+    "icc",
+    "woff",
+    "woff2",
+    "ttf",
+    "otf",
+    "eot",
+    "wasm",
+    "onnx",
+    "safetensors",
+    "pt",
+    "pth",
+    "ckpt",
+    "bin",
+    "zip",
+    "gz",
+    "tgz",
+    "xz",
+    "bz2",
+    "zst",
+    "7z",
+    "rar",
+    "pdf",
+    "mp3",
+    "wav",
+    "flac",
+    "ogg",
+    "mp4",
+    "mov",
+    "webm",
+    "mkv",
+    "dll",
+    "so",
+    "dylib",
+    "exe",
+    "a",
+    "o",
+    "lib",
+    "shc",
+    "pyc",
+    "sqlite",
+    "db",
 ];
 
 #[derive(Clone, Copy)]
@@ -114,14 +164,7 @@ const SKIP_RULES: &[Rule] = &[
     },
     Rule {
         role: Role::Generated,
-        names: &[
-            "package-lock.json",
-            "pnpm-lock.yaml",
-            "Cargo.lock",
-            "yarn.lock",
-            "poetry.lock",
-            "uv.lock",
-        ],
+        names: &["package-lock.json", "pnpm-lock.yaml", "Cargo.lock", "yarn.lock", "poetry.lock", "uv.lock"],
         ..ANY
     },
     Rule {
@@ -136,26 +179,14 @@ const SKIP_RULES: &[Rule] = &[
         suffix: ".html",
         ..ANY
     },
-    Rule {
-        role: Role::Generated,
-        suffix: ".min.js",
-        ..ANY
-    },
-    Rule {
-        role: Role::Generated,
-        suffix: ".min.css",
-        ..ANY
-    },
+    Rule { role: Role::Generated, suffix: ".min.js", ..ANY },
+    Rule { role: Role::Generated, suffix: ".min.css", ..ANY },
     Rule {
         role: Role::Vendored,
         segment: "third_party",
         ..ANY
     },
-    Rule {
-        role: Role::Vendored,
-        segment: "vendor",
-        ..ANY
-    },
+    Rule { role: Role::Vendored, segment: "vendor", ..ANY },
     Rule {
         role: Role::Vendored,
         segment: "node_modules",
@@ -182,31 +213,11 @@ const CONTENT_RULES: &[Rule] = &[
         suffix: ".json",
         ..ANY
     },
-    Rule {
-        role: Role::Doc,
-        segment: "docs",
-        ..ANY
-    },
-    Rule {
-        role: Role::Doc,
-        segment: ".docs",
-        ..ANY
-    },
-    Rule {
-        role: Role::Doc,
-        suffix: ".md",
-        ..ANY
-    },
-    Rule {
-        role: Role::Doc,
-        suffix: ".mdx",
-        ..ANY
-    },
-    Rule {
-        role: Role::Doc,
-        suffix: ".txt",
-        ..ANY
-    },
+    Rule { role: Role::Doc, segment: "docs", ..ANY },
+    Rule { role: Role::Doc, segment: ".docs", ..ANY },
+    Rule { role: Role::Doc, suffix: ".md", ..ANY },
+    Rule { role: Role::Doc, suffix: ".mdx", ..ANY },
+    Rule { role: Role::Doc, suffix: ".txt", ..ANY },
 ];
 
 fn file_name(path: &str) -> &str {
@@ -225,7 +236,7 @@ fn extension(path: &str) -> Option<String> {
 fn has_segment(path: &str, segment: &str) -> bool {
     let mut parts: Vec<&str> = path.split('/').collect();
     parts.pop();
-    parts.iter().any(|p| *p == segment)
+    parts.contains(&segment)
 }
 
 fn matches(rule: &Rule, path: &str, ctx: &Context) -> bool {

@@ -81,9 +81,7 @@ fn limit_of(args: &[String], default: usize) -> Result<usize, String> {
 
 fn kind_of(args: &[String]) -> Result<Option<String>, String> {
     match option(args, "--kind") {
-        Some(kind) if !KINDS.contains(&kind.as_str()) => {
-            Err(format!("--kind is one of {}", KINDS.join(", ")))
-        }
+        Some(kind) if !KINDS.contains(&kind.as_str()) => Err(format!("--kind is one of {}", KINDS.join(", "))),
         other => Ok(other),
     }
 }
@@ -100,7 +98,10 @@ fn print_counts(rows: &[(String, String, i64)]) {
     for (kind, status, n) in rows {
         table.entry(kind.as_str()).or_default().insert(status.as_str(), *n);
     }
-    println!("  {:<10} {:>7} {:>7} {:>11} {:>9} {:>7}", "kind", "active", "stale", "superseded", "proposed", "total");
+    println!(
+        "  {:<10} {:>7} {:>7} {:>11} {:>9} {:>7}",
+        "kind", "active", "stale", "superseded", "proposed", "total"
+    );
     let mut totals = [0i64; 4];
     for kind in KINDS {
         let Some(by) = table.get(kind) else { continue };
@@ -138,7 +139,9 @@ pub fn run(args: &[String]) -> ExitCode {
         "ingest" => ingest(&args[1..]),
         "list" => list(&args[1..]),
         "declines" => declines(&args[1..]),
-        _ => usage("memory ingest <corpus> [--json] | memory list [--kind K] [--status S] [--corpus C] [--limit N] [--count] [--json] | memory declines [--check <corpus>] [--json]"),
+        _ => usage(
+            "memory ingest <corpus> [--json] | memory list [--kind K] [--status S] [--corpus C] [--limit N] [--count] [--json] | memory declines [--check <corpus>] [--json]",
+        ),
     }
 }
 
@@ -269,10 +272,7 @@ fn list(args: &[String]) -> ExitCode {
         return match memory::counts(store.conn(), corpus_id) {
             Ok(rows) => {
                 if flag(args, "--json") {
-                    let items: Vec<Value> = rows
-                        .iter()
-                        .map(|(k, s, n)| json!({"kind": k, "status": s, "count": n}))
-                        .collect();
+                    let items: Vec<Value> = rows.iter().map(|(k, s, n)| json!({"kind": k, "status": s, "count": n})).collect();
                     println!("{}", pretty(&json!({"counts": items})));
                 } else {
                     print_counts(&rows);
@@ -300,15 +300,7 @@ fn list(args: &[String]) -> ExitCode {
     }
     for r in &records {
         let place = r.anchor.clone().unwrap_or_else(|| r.source.clone());
-        println!(
-            "{:>6}  {:<9} {:<8} {:<10} {}  {}",
-            r.id,
-            r.kind,
-            r.authority,
-            r.status,
-            clip(&r.title, 70),
-            place
-        );
+        println!("{:>6}  {:<9} {:<8} {:<10} {}  {}", r.id, r.kind, r.authority, r.status, clip(&r.title, 70), place);
     }
     println!("{} records", records.len());
     ExitCode::SUCCESS
@@ -339,7 +331,13 @@ pub fn recall(args: &[String]) -> ExitCode {
         Ok(id) => id,
         Err(e) => return fail(&e),
     };
-    let query = recall::Query { text: text.clone(), anchor: anchor.clone(), kind, corpus_id, limit };
+    let query = recall::Query {
+        text: text.clone(),
+        anchor: anchor.clone(),
+        kind,
+        corpus_id,
+        limit,
+    };
     let found = match recall::recall(store.conn(), &query) {
         Ok(found) => found,
         Err(e) => return fail(&e),
@@ -359,13 +357,13 @@ pub fn recall(args: &[String]) -> ExitCode {
         return ExitCode::SUCCESS;
     }
     print!("{}", found.rendered);
-    if let Some(budget) = found.budget_tokens {
-        if found.truncated > 0 || found.omitted > 0 {
-            println!(
-                "note: to stay within {budget} tokens, {} longest texts were truncated (marked in the text) and {} records were left out",
-                found.truncated, found.omitted
-            );
-        }
+    if let Some(budget) = found.budget_tokens
+        && (found.truncated > 0 || found.omitted > 0)
+    {
+        println!(
+            "note: to stay within {budget} tokens, {} longest texts were truncated (marked in the text) and {} records were left out",
+            found.truncated, found.omitted
+        );
     }
     println!("total ~{} tokens (characters / 4, rounded up)", found.tokens);
     ExitCode::SUCCESS

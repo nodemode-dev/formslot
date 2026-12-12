@@ -30,11 +30,7 @@ pub fn launcher_path() -> String {
 fn launcher_word() -> String {
     let path = launcher_path();
     if path != "formslot" && path.chars().any(|c| c.is_whitespace() || "\"'$`&|;<>()*?#~!{}[]\\%^=,".contains(c)) {
-        if cfg!(windows) {
-            format!("\"{path}\"")
-        } else {
-            format!("'{}'", path.replace('\'', "'\\''"))
-        }
+        if cfg!(windows) { format!("\"{path}\"") } else { format!("'{}'", path.replace('\'', "'\\''")) }
     } else {
         path
     }
@@ -119,7 +115,11 @@ fn ours_matchers(event_array: &Node) -> Vec<(&Node, &'static str)> {
     event_array
         .items()
         .iter()
-        .filter(|group| group.get("hooks").is_some_and(|hs| hs.items().iter().any(|h| h.get("command").and_then(Node::text).is_some_and(is_ours))))
+        .filter(|group| {
+            group
+                .get("hooks")
+                .is_some_and(|hs| hs.items().iter().any(|h| h.get("command").and_then(Node::text).is_some_and(is_ours)))
+        })
         .filter_map(|group| group.get("matcher"))
         .filter_map(|matcher| {
             let text = matcher.text()?;
@@ -198,7 +198,11 @@ fn ours_commands(event_array: &Node) -> Vec<&Node> {
 }
 
 fn replace_string(node: &Node, text: &str) -> Splice {
-    Splice { start: node.start, end: node.end, text: serde_json::to_string(text).unwrap_or_else(|_| "\"\"".to_string()) }
+    Splice {
+        start: node.start,
+        end: node.end,
+        text: serde_json::to_string(text).unwrap_or_else(|_| "\"\"".to_string()),
+    }
 }
 
 pub fn merge_settings(text: &str, mode: Mode, enable: bool) -> crate::Result<(String, Vec<String>)> {
@@ -245,7 +249,8 @@ pub fn merge_settings(text: &str, mode: Mode, enable: bool) -> crate::Result<(St
                                 changes.push(format!("hooks.{event}: formslot matcher updated to {fresh}"));
                             }
                             if moved > 0 {
-                                changes.push(format!("hooks.{event}: formslot command path updated to {} ({moved} entries)", launcher_path()));
+                                changes
+                                    .push(format!("hooks.{event}: formslot command path updated to {} ({moved} entries)", launcher_path()));
                             } else if matchers.is_empty() {
                                 changes.push(format!("hooks.{event}: already has a formslot hook, left as it is"));
                             }
@@ -278,7 +283,10 @@ pub fn merge_settings(text: &str, mode: Mode, enable: bool) -> crate::Result<(St
         }
         Some(_) => return Err("enabledMcpjsonServers is not an array; nothing was changed".to_string()),
     }
-    if let Some(a) = root.get("disabledMcpjsonServers").filter(|a| a.is_array() && a.items().iter().any(|i| i.text() == Some(SERVER))) {
+    if let Some(a) = root
+        .get("disabledMcpjsonServers")
+        .filter(|a| a.is_array() && a.items().iter().any(|i| i.text() == Some(SERVER)))
+    {
         if enable {
             splices.extend(jsonedit::remove_strings(a, SERVER));
             changes.push("disabledMcpjsonServers: the formslot entry was removed (--enable)".to_string());
@@ -305,7 +313,9 @@ fn verify(old: &str, new: &str, enable: bool) -> crate::Result<()> {
         let ok = match key.as_str() {
             "hooks" => old_value.as_object().is_some_and(|oh| {
                 oh.iter().all(|(e, v)| match (v.as_array(), new_value.get(e).and_then(Value::as_array)) {
-                    (Some(x), Some(y)) => y.len() >= x.len() && y[..x.len()].iter().zip(x.iter()).all(|(p, q)| normalise(p) == normalise(q)),
+                    (Some(x), Some(y)) => {
+                        y.len() >= x.len() && y[..x.len()].iter().zip(x.iter()).all(|(p, q)| normalise(p) == normalise(q))
+                    }
                     _ => false,
                 })
             }),
@@ -409,9 +419,20 @@ pub(crate) fn write_atomic(path: &Path, text: &str) -> crate::Result<()> {
         no_link(dir)?;
     }
     no_link(path)?;
-    let unique = format!("json.formslot-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0));
+    let unique = format!(
+        "json.formslot-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0)
+    );
     let temp: PathBuf = path.with_extension(unique);
-    let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(&temp).map_err(|e| format!("cannot write {}: {e}", temp.display()))?;
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&temp)
+        .map_err(|e| format!("cannot write {}: {e}", temp.display()))?;
     if let Ok(meta) = std::fs::metadata(path) {
         let _ = file.set_permissions(meta.permissions());
     }
@@ -577,12 +598,24 @@ fn remove_child(container: &Node, index: usize) -> Splice {
     let n = spans.len();
     if n == 1 {
         let empty = if container.is_object() { "{}" } else { "[]" };
-        return Splice { start: container.start, end: container.end, text: empty.to_string() };
+        return Splice {
+            start: container.start,
+            end: container.end,
+            text: empty.to_string(),
+        };
     }
     if index + 1 < n {
-        Splice { start: spans[index].0, end: spans[index + 1].0, text: String::new() }
+        Splice {
+            start: spans[index].0,
+            end: spans[index + 1].0,
+            text: String::new(),
+        }
     } else {
-        Splice { start: spans[index - 1].1, end: spans[index].1, text: String::new() }
+        Splice {
+            start: spans[index - 1].1,
+            end: spans[index].1,
+            text: String::new(),
+        }
     }
 }
 

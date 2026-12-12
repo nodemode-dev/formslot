@@ -70,15 +70,7 @@ fn units_of(conn: &Connection, format: &str, oid: &str) -> crate::Result<Vec<Uni
     rows.collect::<Result<Vec<_>, _>>().map_err(sql)
 }
 
-fn fts_insert(
-    conn: &Connection,
-    id: i64,
-    name: &str,
-    qualified: &str,
-    signature: &str,
-    body: &str,
-    path: &str,
-) -> crate::Result<()> {
+fn fts_insert(conn: &Connection, id: i64, name: &str, qualified: &str, signature: &str, body: &str, path: &str) -> crate::Result<()> {
     let words = split_words(qualified).join(" ");
     let signature = format!("{signature} {}", path_words(path));
     let body = format!("{body}\n{}", identifier_words(body, IDENTIFIER_CAP));
@@ -93,14 +85,7 @@ fn fts_insert(
     Ok(())
 }
 
-fn add_file(
-    conn: &Connection,
-    corpus_id: i64,
-    format: &str,
-    path: &str,
-    oid: &str,
-    data: Option<&[u8]>,
-) -> crate::Result<u64> {
+fn add_file(conn: &Connection, corpus_id: i64, format: &str, path: &str, oid: &str, data: Option<&[u8]>) -> crate::Result<u64> {
     let units = units_of(conn, format, oid)?;
     let mut added = 0;
     for u in &units {
@@ -108,11 +93,7 @@ fn add_file(
             Some(bytes) => {
                 let start = (u.start_byte.max(0) as usize).min(bytes.len());
                 let end = (u.end_byte.max(0) as usize).min(bytes.len()).max(start);
-                let cap = if CONTAINER_KINDS.contains(&u.kind.as_str()) {
-                    CONTAINER_BODY_CAP
-                } else {
-                    BODY_CAP
-                };
+                let cap = if CONTAINER_KINDS.contains(&u.kind.as_str()) { CONTAINER_BODY_CAP } else { BODY_CAP };
                 let slice = String::from_utf8_lossy(&bytes[start..end]).to_string();
                 cut(&slice, cap).to_string()
             }
@@ -146,14 +127,7 @@ fn add_file(
     Ok(added)
 }
 
-fn add_docs(
-    conn: &Connection,
-    corpus_id: i64,
-    path: &str,
-    oid: &str,
-    mode: docs::Mode,
-    data: &[u8],
-) -> crate::Result<u64> {
+fn add_docs(conn: &Connection, corpus_id: i64, path: &str, oid: &str, mode: docs::Mode, data: &[u8]) -> crate::Result<u64> {
     let mut added = 0;
     let Ok(whole) = std::str::from_utf8(data) else {
         return Ok(0);
@@ -189,8 +163,7 @@ fn add_docs(
 }
 
 pub fn sync(conn: &Connection, corpus_id: i64, format: &str, repo: &Repo) -> crate::Result<SyncStats> {
-    let mut stats = SyncStats::default();
-    stats.removed = conn
+    let removed = conn
         .execute(
             "DELETE FROM search_unit WHERE corpus_id = ?1 AND (NOT EXISTS \
              (SELECT 1 FROM file f WHERE f.corpus_id = search_unit.corpus_id AND f.path = search_unit.path AND f.oid = search_unit.oid) \
@@ -198,6 +171,7 @@ pub fn sync(conn: &Connection, corpus_id: i64, format: &str, repo: &Repo) -> cra
             params![corpus_id, format],
         )
         .map_err(sql)? as u64;
+    let mut stats = SyncStats { removed, ..Default::default() };
     let pending: Vec<(String, String)> = {
         let mut stmt = conn
             .prepare(
@@ -230,9 +204,7 @@ pub fn sync(conn: &Connection, corpus_id: i64, format: &str, repo: &Repo) -> cra
             .map_err(sql)?
             .collect::<Result<_, _>>()
             .map_err(sql)?;
-        rows.into_iter()
-            .filter_map(|(p, o, size)| docs::mode_of(&p, size).map(|m| (p, o, m)))
-            .collect()
+        rows.into_iter().filter_map(|(p, o, size)| docs::mode_of(&p, size).map(|m| (p, o, m))).collect()
     };
     if pending.is_empty() && doc_pending.is_empty() {
         return Ok(stats);
@@ -267,11 +239,7 @@ pub fn sync(conn: &Connection, corpus_id: i64, format: &str, repo: &Repo) -> cra
 
 pub fn indexed(conn: &Connection, corpus_id: i64) -> crate::Result<bool> {
     let found: Option<i64> = conn
-        .query_row(
-            "SELECT 1 FROM search_unit WHERE corpus_id = ?1 LIMIT 1",
-            params![corpus_id],
-            |r| r.get(0),
-        )
+        .query_row("SELECT 1 FROM search_unit WHERE corpus_id = ?1 LIMIT 1", params![corpus_id], |r| r.get(0))
         .optional()
         .map_err(sql)?;
     Ok(found.is_some())
@@ -303,14 +271,12 @@ pub fn ensure(conn: &Connection, corpus_id: i64, format: &str, path: &str) -> cr
 pub fn rebuild(conn: &Connection, corpus_id: i64, format: &str, path: &str) -> crate::Result<SyncStats> {
     let repo = Repo::open(std::path::Path::new(path))?;
     let tx = conn.unchecked_transaction().map_err(sql)?;
-    tx.execute("DELETE FROM search_unit WHERE corpus_id = ?1", params![corpus_id])
-        .map_err(sql)?;
+    tx.execute("DELETE FROM search_unit WHERE corpus_id = ?1", params![corpus_id]).map_err(sql)?;
     let stats = sync(&tx, corpus_id, format, &repo)?;
     tx.commit().map_err(sql)?;
     Ok(stats)
 }
 
 pub fn rebuild_memory(conn: &Connection) -> crate::Result<()> {
-    conn.execute_batch("INSERT INTO memory_fts (memory_fts) VALUES ('rebuild')")
-        .map_err(sql)
+    conn.execute_batch("INSERT INTO memory_fts (memory_fts) VALUES ('rebuild')").map_err(sql)
 }

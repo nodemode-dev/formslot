@@ -85,11 +85,7 @@ fn type_name(cx: &Cx, node: Node) -> String {
 }
 
 fn join(prefix: &str, name: &str) -> String {
-    if prefix.is_empty() {
-        name.to_string()
-    } else {
-        format!("{prefix}::{name}")
-    }
+    if prefix.is_empty() { name.to_string() } else { format!("{prefix}::{name}") }
 }
 
 fn items(cx: &mut Cx, container: Node, prefix: &str, parent: Option<usize>, in_type: bool) {

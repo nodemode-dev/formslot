@@ -49,10 +49,10 @@ pub fn blocks(text: &str) -> Vec<Block> {
     let mut open: Option<Block> = None;
     let mut fenced = false;
     let flush = |open: &mut Option<Block>, out: &mut Vec<Block>| {
-        if let Some(block) = open.take() {
-            if !block.text.trim().is_empty() {
-                out.push(block);
-            }
+        if let Some(block) = open.take()
+            && !block.text.trim().is_empty()
+        {
+            out.push(block);
         }
     };
     for (index, raw) in text.split('\n').enumerate() {
@@ -131,11 +131,11 @@ pub fn sections(text: &str) -> Vec<Section> {
             });
             continue;
         }
-        if let Some(last) = out.last_mut() {
-            if !last.body.is_empty() || !line.trim().is_empty() {
-                last.body.push_str(line);
-                last.body.push('\n');
-            }
+        if let Some(last) = out.last_mut()
+            && (!last.body.is_empty() || !line.trim().is_empty())
+        {
+            last.body.push_str(line);
+            last.body.push('\n');
         }
     }
     for section in out.iter_mut() {
@@ -175,22 +175,14 @@ pub fn table_rows(text: &str) -> Vec<Row> {
         if !t.starts_with('|') {
             continue;
         }
-        let cells: Vec<String> = t
-            .trim_matches('|')
-            .split('|')
-            .map(|c| c.trim().to_string())
-            .collect();
+        let cells: Vec<String> = t.trim_matches('|').split('|').map(|c| c.trim().to_string()).collect();
         if cells.iter().all(|c| c.chars().all(|ch| ch == '-' || ch == ':' || ch == ' ')) {
             continue;
         }
         if cells.iter().filter(|c| !c.is_empty()).count() < 2 {
             continue;
         }
-        out.push(Row {
-            line: index + 1,
-            cells,
-            trail: trail.clone(),
-        });
+        out.push(Row { line: index + 1, cells, trail: trail.clone() });
     }
     out
 }

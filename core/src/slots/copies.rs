@@ -30,9 +30,7 @@ fn rank(relation: &str) -> u8 {
 
 fn names(conn: &Connection) -> crate::Result<HashMap<i64, String>> {
     let mut stmt = conn.prepare("SELECT id, name FROM corpus").map_err(sql)?;
-    let rows = stmt
-        .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))
-        .map_err(sql)?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))).map_err(sql)?;
     let mut out = HashMap::new();
     for row in rows {
         let (id, name) = row.map_err(sql)?;
@@ -41,20 +39,14 @@ fn names(conn: &Connection) -> crate::Result<HashMap<i64, String>> {
     Ok(out)
 }
 
-fn push(
-    found: &mut HashMap<(i64, String, String, i64, i64), Copy>,
-    own: &HashSet<String>,
-    origin: i64,
-    copy: Copy,
-) {
+fn push(found: &mut HashMap<(i64, String, String, i64, i64), Copy>, own: &HashSet<String>, origin: i64, copy: Copy) {
     if copy.corpus == origin && own.contains(&copy.path) {
         return;
     }
     let key = (copy.corpus, copy.path.clone(), copy.qualified.clone(), copy.start, copy.end);
     match found.get(&key) {
         Some(old)
-            if rank(&old.relation) < rank(&copy.relation)
-                || (rank(&old.relation) == rank(&copy.relation) && old.score >= copy.score) => {}
+            if rank(&old.relation) < rank(&copy.relation) || (rank(&old.relation) == rank(&copy.relation) && old.score >= copy.score) => {}
         _ => {
             found.insert(key, copy);
         }

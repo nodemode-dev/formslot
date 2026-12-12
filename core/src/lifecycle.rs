@@ -24,8 +24,13 @@ struct State {
     stop: bool,
 }
 
-static STATE: LazyLock<Mutex<State>> =
-    LazyLock::new(|| Mutex::new(State { last: Instant::now(), leases: Vec::new(), stop: false }));
+static STATE: LazyLock<Mutex<State>> = LazyLock::new(|| {
+    Mutex::new(State {
+        last: Instant::now(),
+        leases: Vec::new(),
+        stop: false,
+    })
+});
 
 fn state() -> MutexGuard<'static, State> {
     STATE.lock().unwrap_or_else(|poisoned| poisoned.into_inner())

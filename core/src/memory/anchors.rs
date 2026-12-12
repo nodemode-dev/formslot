@@ -52,11 +52,9 @@ impl<'a> Resolver<'a> {
         if !self.cache.contains_key(path) {
             let oid: Option<String> = self
                 .conn
-                .query_row(
-                    "SELECT oid FROM file WHERE corpus_id = ?1 AND path = ?2",
-                    params![self.corpus_id, path],
-                    |r| r.get(0),
-                )
+                .query_row("SELECT oid FROM file WHERE corpus_id = ?1 AND path = ?2", params![self.corpus_id, path], |r| {
+                    r.get(0)
+                })
                 .optional()
                 .map_err(sql)?;
             let value = match oid {
@@ -105,9 +103,7 @@ pub fn check_anchors(conn: &Connection, corpus_id: i64) -> crate::Result<AnchorC
                  WHERE corpus_id = ?1 AND anchor IS NOT NULL AND status IN ('active', 'stale') ORDER BY id",
             )
             .map_err(sql)?;
-        let mapped = stmt
-            .query_map(params![corpus_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
-            .map_err(sql)?;
+        let mapped = stmt.query_map(params![corpus_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).map_err(sql)?;
         for row in mapped {
             rows.push(row.map_err(sql)?);
         }
@@ -129,29 +125,21 @@ pub fn check_anchors(conn: &Connection, corpus_id: i64) -> crate::Result<AnchorC
                 report.anchored += 1;
             }
             if status == "stale" {
-                let latest: Option<(String, String)> = last
-                    .query_row(params![id], |r| Ok((r.get(0)?, r.get(1)?)))
-                    .optional()
-                    .map_err(sql)?;
+                let latest: Option<(String, String)> =
+                    last.query_row(params![id], |r| Ok((r.get(0)?, r.get(1)?))).optional().map_err(sql)?;
                 if let Some((action, note)) = latest
                     && action == "stale"
                     && note.starts_with("anchor ")
                 {
-                    conn.execute(
-                        "UPDATE memory_record SET status = 'active', updated_at = ?1 WHERE id = ?2",
-                        params![now, id],
-                    )
-                    .map_err(sql)?;
+                    conn.execute("UPDATE memory_record SET status = 'active', updated_at = ?1 WHERE id = ?2", params![now, id])
+                        .map_err(sql)?;
                     event(conn, id, "restored", "anchors", &format!("anchor {anchor} resolves again"))?;
                     report.restored += 1;
                 }
             }
         } else if was_anchored && status == "active" {
-            conn.execute(
-                "UPDATE memory_record SET status = 'stale', updated_at = ?1 WHERE id = ?2",
-                params![now, id],
-            )
-            .map_err(sql)?;
+            conn.execute("UPDATE memory_record SET status = 'stale', updated_at = ?1 WHERE id = ?2", params![now, id])
+                .map_err(sql)?;
             event(conn, id, "stale", "anchors", &format!("anchor {anchor} no longer resolves to a unit"))?;
             report.stale += 1;
         }

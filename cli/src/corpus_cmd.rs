@@ -122,7 +122,13 @@ pub fn stats(args: &[String]) -> ExitCode {
     let text = |v: &serde_json::Value, key: &str| v.get(key).map(|x| x.to_string().trim_matches('"').to_string()).unwrap_or_default();
     println!("{:<12} {:>7} {:>9} {:>12}", "language", "files", "lines", "bytes");
     for row in rows("by_language") {
-        println!("{:<12} {:>7} {:>9} {:>12}", text(&row, "language"), text(&row, "files"), text(&row, "lines"), text(&row, "bytes"));
+        println!(
+            "{:<12} {:>7} {:>9} {:>12}",
+            text(&row, "language"),
+            text(&row, "files"),
+            text(&row, "lines"),
+            text(&row, "bytes")
+        );
     }
     println!();
     for row in rows("by_role") {
@@ -149,10 +155,7 @@ pub fn files(args: &[String]) -> ExitCode {
         Ok(rows) => {
             for row in rows {
                 match serde_json::to_value(&row) {
-                    Ok(value) => println!(
-                        "{}",
-                        value.get("path").and_then(|p| p.as_str()).unwrap_or_default()
-                    ),
+                    Ok(value) => println!("{}", value.get("path").and_then(|p| p.as_str()).unwrap_or_default()),
                     Err(e) => return fail(e.to_string()),
                 }
             }
@@ -183,7 +186,10 @@ pub fn family(args: &[String]) -> ExitCode {
                 println!("family list matches ({} apps)", apps.len());
                 ExitCode::SUCCESS
             }
-            Ok(false) => fail(format!("family list drifted from its source ({} apps there); run formslot family --family-json <path>", apps.len())),
+            Ok(false) => fail(format!(
+                "family list drifted from its source ({} apps there); run formslot family --family-json <path>",
+                apps.len()
+            )),
             Err(e) => fail(e),
         };
     }

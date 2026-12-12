@@ -53,13 +53,7 @@ pub fn unit_hit(row: &Row, corpus: &str, why: String, score: f64) -> Hit {
 }
 
 fn names(corpora: &[Target]) -> impl Fn(i64) -> String + '_ {
-    move |id| {
-        corpora
-            .iter()
-            .find(|c| c.id == id)
-            .map(|c| c.name.clone())
-            .unwrap_or_default()
-    }
+    move |id| corpora.iter().find(|c| c.id == id).map(|c| c.name.clone()).unwrap_or_default()
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -136,9 +130,7 @@ fn collect(
     label: &str,
 ) -> crate::Result<Vec<Hit>> {
     let mut stmt = conn.prepare_cached(sql_text).map_err(sql)?;
-    let rows = stmt
-        .query_map(args, |r| Ok((row_of(r)?, r.get::<_, f64>(8)?)))
-        .map_err(sql)?;
+    let rows = stmt.query_map(args, |r| Ok((row_of(r)?, r.get::<_, f64>(8)?))).map_err(sql)?;
     let name_of = names(corpora);
     let mut seen: HashSet<String> = HashSet::new();
     let mut out = Vec::new();
@@ -252,9 +244,10 @@ fn term_weights(conn: &Connection, query: &str) -> Vec<(String, f64)> {
 }
 
 type WeightKey = (String, String, i64, i64, i64, String, i64);
+type Weights = (WeightKey, Vec<(String, f64)>);
 
 thread_local! {
-    static WEIGHTS: std::cell::RefCell<Option<(WeightKey, Vec<(String, f64)>)>> = const { std::cell::RefCell::new(None) };
+    static WEIGHTS: std::cell::RefCell<Option<Weights>> = const { std::cell::RefCell::new(None) };
 }
 
 fn weights_key(conn: &Connection, query: &str) -> Option<WeightKey> {
@@ -266,7 +259,13 @@ fn weights_key(conn: &Connection, query: &str) -> Option<WeightKey> {
         )
         .and_then(|mut s| {
             s.query_row([], |r| {
-                Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?, r.get::<_, String>(3)?, r.get::<_, i64>(4)?))
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, i64>(1)?,
+                    r.get::<_, i64>(2)?,
+                    r.get::<_, String>(3)?,
+                    r.get::<_, i64>(4)?,
+                ))
             })
         })
         .ok()?;
@@ -304,9 +303,7 @@ pub fn covered(conn: &Connection, hits: Vec<Hit>, query: &str, share: f64) -> Ve
             let words: HashSet<String> = split_words(&text).iter().map(|w| stem(w)).collect();
             let found: Vec<f64> = weights.iter().filter(|(t, _)| words.contains(t)).map(|(_, w)| *w).collect();
             let mass: f64 = found.iter().sum();
-            found.len() as f64 / weights.len() as f64 >= share
-                || mass / whole >= share
-                || found.iter().any(|w| *w >= RARE_IDF)
+            found.len() as f64 / weights.len() as f64 >= share || mass / whole >= share || found.iter().any(|w| *w >= RARE_IDF)
         })
         .collect()
 }

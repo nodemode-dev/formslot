@@ -1479,3 +1479,13 @@ The family adds Grok Build (`grok`) as the fifth agent program. It reads a proje
 - logged: v0.19.0 · 2026-12-11
 
 The first step of setup and `doctor` list the agent programs the person may connect, now five with `grok`, optional like the other three, with Grok's own install line when it is missing. Setup still installs nothing. Checked: `doctor` with a made-up HOME and a stand-in `grok` in `~/.grok/bin`, off PATH, reports it with "install folder".
+
+### core/src and cli/src · clippy clean under -D warnings
+
+- refers-to: core/src/eval_model.rs :: one; core/src/slots/suggest.rs :: record, suggest (BucketKey); core/src/symbols/mod.rs :: Cx::unit; core/src/search/lexical.rs :: Weights; cli/src/setup_cmd.rs :: ConnectionRow
+- kind: rationale
+- logged: v0.19.1 · 2026-12-11
+
+`cargo clippy --all-targets -- -D warnings` failed with 72 errors on Rust 1.97 (65 in core, 7 more in cli once core passed). Each site was fixed by hand where the lint names a plain rewrite: nested `if` joined into one `if let` chain, `sort_by_key` in place of `sort_by` on one key (the order of equal keys is kept, both sorts are stable), `.into()` and `Ok(..?)` dropped where the type was already the result's, a loop counter replaced by `enumerate`, `Excerpter` derives `Default`, and so on. Behaviour is unchanged at every site. Three functions keep their eight or nine arguments under `#[allow(clippy::too_many_arguments)]` on that function only, as `corpus.rs :: process_entry` already did: `eval_model.rs :: one`, `suggest.rs :: record` and `symbols/mod.rs :: Cx::unit`. Bundling their arguments into a struct would touch every caller for no gain, and a workspace `clippy.toml` threshold would loosen the lint for every other function. The three `type_complexity` sites got a `type` alias instead of an allow, the fix the lint asks for. CI now runs the check, so a new lint on a later stable shows up on the pull request that meets it.
+
+That happened on this pull request: GitHub's stable was Rust 1.100, whose clippy adds `chunks_exact_to_as_chunks`, and it named the three blob decoders, `dedup.rs :: decode_u32`, `dedup.rs :: decode_u64` and `related.rs :: decode`. Each now reads `as_chunks::<N>().0` and turns every fixed-size array with `from_le_bytes`. `as_chunks` drops a trailing partial chunk exactly as `chunks_exact` did, so a blob whose length is not a multiple of the width decodes the same, and it is stable since Rust 1.88, below the workspace's `rust-version` of 1.90. Checked with clippy 1.100 and 1.97 under `-D warnings`, `cargo fmt --check` and `cargo test --locked` on both.

@@ -11,7 +11,10 @@ pub fn key() -> crate::Result<String> {
 }
 
 pub fn remote(key: &str, prompt: &str) -> crate::Result<u64> {
-    let model = std::env::var("FORMSLOT_COUNT_MODEL").ok().filter(|m| !m.trim().is_empty()).unwrap_or_else(|| DEFAULT_MODEL.to_string());
+    let model = std::env::var("FORMSLOT_COUNT_MODEL")
+        .ok()
+        .filter(|m| !m.trim().is_empty())
+        .unwrap_or_else(|| DEFAULT_MODEL.to_string());
     let body = json!({ "model": model, "messages": [{ "role": "user", "content": prompt }] }).to_string();
     let tls = ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build();
     let agent: ureq::Agent = ureq::Agent::config_builder()

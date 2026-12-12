@@ -14,7 +14,10 @@ fn fail(message: String) -> ExitCode {
 
 fn checkout() -> Option<PathBuf> {
     let start = std::env::current_dir().ok()?;
-    start.ancestors().find(|dir| dir.join("Cargo.toml").is_file() && dir.join("plugin").join("formslot").is_dir()).map(Path::to_path_buf)
+    start
+        .ancestors()
+        .find(|dir| dir.join("Cargo.toml").is_file() && dir.join("plugin").join("formslot").is_dir())
+        .map(Path::to_path_buf)
 }
 
 fn folders(dir: &Path) -> Vec<String> {
@@ -79,7 +82,9 @@ pub fn run(args: &[String]) -> ExitCode {
         [sync] if sync == "sync" => false,
         [sync, flag] if sync == "sync" && flag == "--check" => true,
         _ => {
-            eprintln!("formslot agents sync [--check]   write agents/manifest.json from the MCP tool definitions and the skill folders; --check changes nothing and exits 1 while the file differs");
+            eprintln!(
+                "formslot agents sync [--check]   write agents/manifest.json from the MCP tool definitions and the skill folders; --check changes nothing and exits 1 while the file differs"
+            );
             return ExitCode::from(2);
         }
     };
@@ -94,7 +99,9 @@ pub fn run(args: &[String]) -> ExitCode {
         return ExitCode::SUCCESS;
     }
     if check {
-        return fail(format!("{FILE} differs from the tool definitions in core/src/mcp/schema.rs or from the skill folders; run `formslot agents sync` and commit the file"));
+        return fail(format!(
+            "{FILE} differs from the tool definitions in core/src/mcp/schema.rs or from the skill folders; run `formslot agents sync` and commit the file"
+        ));
     }
     if let Some(dir) = path.parent()
         && let Err(e) = std::fs::create_dir_all(dir)

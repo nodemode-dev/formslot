@@ -16,8 +16,7 @@ use crate::store::Store;
 const MAX_READ: u64 = 32 * 1024 * 1024;
 const SUBMODULE_MODE: &str = "160000";
 
-const CORPUS_COLUMNS: &str =
-    "id, name, path, remote, object_format, head, indexed_at, files, bytes";
+const CORPUS_COLUMNS: &str = "id, name, path, remote, object_format, head, indexed_at, files, bytes";
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Corpus {
@@ -102,10 +101,7 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 pub fn now_iso() -> String {
-    let secs = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0) as i64;
+    let secs = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) as i64;
     let days = secs.div_euclid(86400);
     let rem = secs.rem_euclid(86400);
     let z = days + 719468;
@@ -117,12 +113,7 @@ pub fn now_iso() -> String {
     let day = doy - (153 * mp + 2) / 5 + 1;
     let month = if mp < 10 { mp + 3 } else { mp - 9 };
     let year = yoe + era * 400 + if month <= 2 { 1 } else { 0 };
-    format!(
-        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}Z",
-        rem / 3600,
-        rem % 3600 / 60,
-        rem % 60
-    )
+    format!("{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}Z", rem / 3600, rem % 3600 / 60, rem % 60)
 }
 
 fn corpus_from_row(row: &rusqlite::Row) -> rusqlite::Result<Corpus> {
@@ -141,39 +132,26 @@ fn corpus_from_row(row: &rusqlite::Row) -> rusqlite::Result<Corpus> {
 
 fn find(conn: &Connection, key: &str) -> crate::Result<Corpus> {
     let by_name = format!("SELECT {CORPUS_COLUMNS} FROM corpus WHERE name = ?1");
-    if let Some(found) = conn
-        .query_row(&by_name, params![key], corpus_from_row)
-        .optional()
-        .map_err(sql)?
-    {
+    if let Some(found) = conn.query_row(&by_name, params![key], corpus_from_row).optional().map_err(sql)? {
         return Ok(found);
     }
     if let Ok(id) = key.parse::<i64>() {
         let by_id = format!("SELECT {CORPUS_COLUMNS} FROM corpus WHERE id = ?1");
-        if let Some(found) = conn
-            .query_row(&by_id, params![id], corpus_from_row)
-            .optional()
-            .map_err(sql)?
-        {
+        if let Some(found) = conn.query_row(&by_id, params![id], corpus_from_row).optional().map_err(sql)? {
             return Ok(found);
         }
     }
-    Err(format!("no corpus named {key}").into())
+    Err(format!("no corpus named {key}"))
 }
 
 fn find_by_path(conn: &Connection, path: &str) -> crate::Result<Option<Corpus>> {
     let query = format!("SELECT {CORPUS_COLUMNS} FROM corpus WHERE path = ?1");
-    Ok(conn
-        .query_row(&query, params![path], corpus_from_row)
-        .optional()
-        .map_err(sql)?)
+    conn.query_row(&query, params![path], corpus_from_row).optional().map_err(sql)
 }
 
 fn name_taken(conn: &Connection, name: &str) -> crate::Result<bool> {
     let hit: Option<i64> = conn
-        .query_row("SELECT id FROM corpus WHERE name = ?1", params![name], |r| {
-            r.get(0)
-        })
+        .query_row("SELECT id FROM corpus WHERE name = ?1", params![name], |r| r.get(0))
         .optional()
         .map_err(sql)?;
     Ok(hit.is_some())
@@ -183,12 +161,7 @@ pub fn add(store: &mut Store, path: &Path, rev: &str) -> crate::Result<(Corpus, 
     add_named(store, path, rev, None)
 }
 
-pub fn add_named(
-    store: &mut Store,
-    path: &Path,
-    rev: &str,
-    explicit: Option<&str>,
-) -> crate::Result<(Corpus, IndexRun)> {
+pub fn add_named(store: &mut Store, path: &Path, rev: &str, explicit: Option<&str>) -> crate::Result<(Corpus, IndexRun)> {
     let repo = Repo::open(path)?;
     let top = repo.toplevel().to_string_lossy().to_string();
     let existing = find_by_path(store.conn(), &top)?;
@@ -197,13 +170,13 @@ pub fn add_named(
     }
     let name = match &existing {
         Some(c) => {
-            if let Some(wanted) = explicit {
-                if wanted != c.name {
-                    return Err(format!(
-                        "{top} is already the corpus {}; to name it {wanted} run: formslot corpus rename {} {wanted}",
-                        c.name, c.name
-                    ));
-                }
+            if let Some(wanted) = explicit
+                && wanted != c.name
+            {
+                return Err(format!(
+                    "{top} is already the corpus {}; to name it {wanted} run: formslot corpus rename {} {wanted}",
+                    c.name, c.name
+                ));
             }
             c.name.clone()
         }
@@ -246,10 +219,7 @@ fn check_name(name: &str) -> crate::Result<()> {
 
 fn find_by_name(conn: &Connection, name: &str) -> crate::Result<Option<Corpus>> {
     let query = format!("SELECT {CORPUS_COLUMNS} FROM corpus WHERE name = ?1");
-    Ok(conn
-        .query_row(&query, params![name], corpus_from_row)
-        .optional()
-        .map_err(sql)?)
+    conn.query_row(&query, params![name], corpus_from_row).optional().map_err(sql)
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -261,10 +231,7 @@ pub struct Renamed {
 
 pub fn rename(store: &mut Store, old: &str, new: &str) -> crate::Result<Renamed> {
     check_name(new)?;
-    let tx = store
-        .conn_mut()
-        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
-        .map_err(sql)?;
+    let tx = store.conn_mut().transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).map_err(sql)?;
     let found = find(&tx, old)?;
     if found.name == new {
         return Err(format!("the corpus is already named {new}"));
@@ -272,8 +239,7 @@ pub fn rename(store: &mut Store, old: &str, new: &str) -> crate::Result<Renamed>
     if name_taken(&tx, new)? {
         return Err(format!("a corpus named {new} already exists; choose another name"));
     }
-    tx.execute("UPDATE corpus SET name = ?1 WHERE id = ?2", params![new, found.id])
-        .map_err(sql)?;
+    tx.execute("UPDATE corpus SET name = ?1 WHERE id = ?2", params![new, found.id]).map_err(sql)?;
     let rows: Vec<(String, String)> = {
         let mut stmt = tx.prepare("SELECT id, manifest FROM slot").map_err(sql)?;
         stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
@@ -286,19 +252,19 @@ pub fn rename(store: &mut Store, old: &str, new: &str) -> crate::Result<Renamed>
     for (id, text) in rows {
         let Ok(mut value) = serde_json::from_str::<serde_json::Value>(&text) else { continue };
         let mut hit = false;
-        if let Some(origin) = value.get_mut("origin").and_then(|o| o.as_object_mut()) {
-            if origin.get("repo").and_then(|v| v.as_str()) == Some(found.name.as_str()) {
-                origin.insert("repo".into(), serde_json::Value::String(new.to_string()));
-                hit = true;
-            }
+        if let Some(origin) = value.get_mut("origin").and_then(|o| o.as_object_mut())
+            && origin.get("repo").and_then(|v| v.as_str()) == Some(found.name.as_str())
+        {
+            origin.insert("repo".into(), serde_json::Value::String(new.to_string()));
+            hit = true;
         }
         if let Some(copies) = value.get_mut("copies").and_then(|c| c.as_array_mut()) {
             for copy in copies {
-                if let Some(map) = copy.as_object_mut() {
-                    if map.get("repo").and_then(|v| v.as_str()) == Some(found.name.as_str()) {
-                        map.insert("repo".into(), serde_json::Value::String(new.to_string()));
-                        hit = true;
-                    }
+                if let Some(map) = copy.as_object_mut()
+                    && map.get("repo").and_then(|v| v.as_str()) == Some(found.name.as_str())
+                {
+                    map.insert("repo".into(), serde_json::Value::String(new.to_string()));
+                    hit = true;
                 }
             }
         }
@@ -306,11 +272,7 @@ pub fn rename(store: &mut Store, old: &str, new: &str) -> crate::Result<Renamed>
             continue;
         }
         let rewritten = serde_json::to_string(&value).map_err(|e| format!("corpus: {e}"))?;
-        tx.execute(
-            "UPDATE slot SET manifest = ?1 WHERE id = ?2",
-            params![rewritten, id],
-        )
-        .map_err(sql)?;
+        tx.execute("UPDATE slot SET manifest = ?1 WHERE id = ?2", params![rewritten, id]).map_err(sql)?;
         tx.execute(
             "INSERT INTO slot_event (slot_id, at, action, actor, note) VALUES (?1, ?2, 'corpus-rename', 'owner', ?3)",
             params![id, now, format!("corpus {} renamed to {new}", found.name)],
@@ -327,10 +289,10 @@ pub fn relocate(store: &mut Store, name: &str, path: &Path) -> crate::Result<Cor
     let found = find(store.conn(), name)?;
     let repo = Repo::open(path)?;
     let top = repo.toplevel().to_string_lossy().to_string();
-    if let Some(other) = find_by_path(store.conn(), &top)? {
-        if other.id != found.id {
-            return Err(format!("{top} is already the corpus {}", other.name));
-        }
+    if let Some(other) = find_by_path(store.conn(), &top)?
+        && other.id != found.id
+    {
+        return Err(format!("{top} is already the corpus {}", other.name));
     }
     let format = repo.object_format()?;
     if format != found.object_format {
@@ -353,10 +315,7 @@ pub fn relocate(store: &mut Store, name: &str, path: &Path) -> crate::Result<Cor
     let remote = repo.remote_url();
     store
         .conn()
-        .execute(
-            "UPDATE corpus SET path = ?1, remote = ?2 WHERE id = ?3",
-            params![top, remote, found.id],
-        )
+        .execute("UPDATE corpus SET path = ?1, remote = ?2 WHERE id = ?3", params![top, remote, found.id])
         .map_err(sql)?;
     find(store.conn(), name)
 }
@@ -414,12 +373,7 @@ pub fn stats(store: &Store, name: &str) -> crate::Result<Stats> {
             )
             .map_err(sql)?;
         let rows = stmt
-            .query_map(params![corpus.id], |r| {
-                Ok(RoleStat {
-                    role: r.get(0)?,
-                    files: r.get(1)?,
-                })
-            })
+            .query_map(params![corpus.id], |r| Ok(RoleStat { role: r.get(0)?, files: r.get(1)? }))
             .map_err(sql)?;
         let mut out = Vec::new();
         for row in rows {
@@ -435,12 +389,7 @@ pub fn stats(store: &Store, name: &str) -> crate::Result<Stats> {
             )
             .map_err(sql)?;
         let rows = stmt
-            .query_map(params![corpus.id], |r| {
-                Ok(LicenceStat {
-                    spdx: r.get(0)?,
-                    files: r.get(1)?,
-                })
-            })
+            .query_map(params![corpus.id], |r| Ok(LicenceStat { spdx: r.get(0)?, files: r.get(1)? }))
             .map_err(sql)?;
         let mut out = Vec::new();
         for row in rows {
@@ -449,31 +398,16 @@ pub fn stats(store: &Store, name: &str) -> crate::Result<Stats> {
         out
     };
     let secrets: i64 = conn
-        .query_row(
-            "SELECT COUNT(*) FROM scan_finding WHERE corpus_id = ?1",
-            params![corpus.id],
-            |r| r.get(0),
-        )
+        .query_row("SELECT COUNT(*) FROM scan_finding WHERE corpus_id = ?1", params![corpus.id], |r| r.get(0))
         .map_err(sql)?;
-    Ok(Stats {
-        corpus,
-        by_language,
-        by_role,
-        licences,
-        secrets,
-    })
+    Ok(Stats { corpus, by_language, by_role, licences, secrets })
 }
 
-pub fn files(
-    store: &Store,
-    name: &str,
-    role: Option<&str>,
-    language: Option<&str>,
-) -> crate::Result<Vec<FileRow>> {
-    if let Some(text) = role {
-        if Role::parse(text).is_none() {
-            return Err(format!("unknown role {text}").into());
-        }
+pub fn files(store: &Store, name: &str, role: Option<&str>, language: Option<&str>) -> crate::Result<Vec<FileRow>> {
+    if let Some(text) = role
+        && Role::parse(text).is_none()
+    {
+        return Err(format!("unknown role {text}"));
     }
     let conn = store.conn();
     let corpus = find(conn, name)?;
@@ -530,18 +464,10 @@ fn count_lines(data: &[u8]) -> i64 {
         return 0;
     }
     let newlines = data.iter().filter(|b| **b == b'\n').count() as i64;
-    if data.last() == Some(&b'\n') {
-        newlines
-    } else {
-        newlines + 1
-    }
+    if data.last() == Some(&b'\n') { newlines } else { newlines + 1 }
 }
 
-fn blob_binary(
-    tx: &Transaction,
-    format: &str,
-    oid: &str,
-) -> crate::Result<Option<bool>> {
+fn blob_binary(tx: &Transaction, format: &str, oid: &str) -> crate::Result<Option<bool>> {
     let found: Option<i64> = tx
         .prepare_cached("SELECT is_binary FROM blob WHERE object_format = ?1 AND oid = ?2")
         .map_err(sql)?
@@ -551,13 +477,7 @@ fn blob_binary(
     Ok(found.map(|v| v != 0))
 }
 
-fn store_blob(
-    tx: &Transaction,
-    format: &str,
-    entry: &Entry,
-    data: &[u8],
-    counters: &mut Counters,
-) -> crate::Result<bool> {
+fn store_blob(tx: &Transaction, format: &str, entry: &Entry, data: &[u8], counters: &mut Counters) -> crate::Result<bool> {
     let binary = select::sniff_binary(data);
     let sha = hex(&Sha256::digest(data));
     let lines = if binary { 0 } else { count_lines(data) };
@@ -579,30 +499,13 @@ fn store_blob(
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
     )
     .map_err(sql)?
-    .execute(params![
-        format,
-        entry.oid,
-        sha,
-        data.len() as i64,
-        binary as i64,
-        lines,
-        header,
-        doc
-    ])
+    .execute(params![format, entry.oid, sha, data.len() as i64, binary as i64, lines, header, doc])
     .map_err(sql)?;
     for finding in &findings {
-        tx.prepare_cached(
-            "INSERT INTO blob_finding (object_format, oid, rule, line, fingerprint) VALUES (?1, ?2, ?3, ?4, ?5)",
-        )
-        .map_err(sql)?
-        .execute(params![
-            format,
-            entry.oid,
-            finding.rule,
-            finding.line as i64,
-            finding.fingerprint
-        ])
-        .map_err(sql)?;
+        tx.prepare_cached("INSERT INTO blob_finding (object_format, oid, rule, line, fingerprint) VALUES (?1, ?2, ?3, ?4, ?5)")
+            .map_err(sql)?
+            .execute(params![format, entry.oid, finding.rule, finding.line as i64, finding.fingerprint])
+            .map_err(sql)?;
     }
     counters.secrets += findings.len() as u64;
     if !binary {
@@ -668,12 +571,7 @@ fn process_entry(
     Ok(())
 }
 
-fn refresh_roles(
-    tx: &Transaction,
-    ctx: &select::Context,
-    format: &str,
-    corpus_id: i64,
-) -> crate::Result<()> {
+fn refresh_roles(tx: &Transaction, ctx: &select::Context, format: &str, corpus_id: i64) -> crate::Result<()> {
     let mut stmt = tx
         .prepare(
             "SELECT f.path, f.role, COALESCE(b.is_binary, 0) \
@@ -682,20 +580,15 @@ fn refresh_roles(
         )
         .map_err(sql)?;
     let rows: Vec<(String, String, i64)> = stmt
-        .query_map(params![format, corpus_id], |r| {
-            Ok((r.get(0)?, r.get(1)?, r.get(2)?))
-        })
+        .query_map(params![format, corpus_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
         .map_err(sql)?
         .collect::<Result<_, _>>()
         .map_err(sql)?;
     for (path, role, binary) in rows {
         let want = select::role(&path, ctx, binary != 0).as_str();
         if want != role {
-            tx.execute(
-                "UPDATE file SET role = ?1 WHERE corpus_id = ?2 AND path = ?3",
-                params![want, corpus_id, path],
-            )
-            .map_err(sql)?;
+            tx.execute("UPDATE file SET role = ?1 WHERE corpus_id = ?2 AND path = ?3", params![want, corpus_id, path])
+                .map_err(sql)?;
         }
     }
     Ok(())
@@ -710,9 +603,7 @@ fn refresh_licences(tx: &Transaction, format: &str, corpus_id: i64) -> crate::Re
         )
         .map_err(sql)?;
     let rows: Vec<(String, Option<String>, Option<String>)> = stmt
-        .query_map(params![format, corpus_id], |r| {
-            Ok((r.get(0)?, r.get(1)?, r.get(2)?))
-        })
+        .query_map(params![format, corpus_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
         .map_err(sql)?
         .collect::<Result<_, _>>()
         .map_err(sql)?;
@@ -726,31 +617,22 @@ fn refresh_licences(tx: &Transaction, format: &str, corpus_id: i64) -> crate::Re
             }
         }
     }
-    tx.execute("DELETE FROM licence WHERE corpus_id = ?1", params![corpus_id])
-        .map_err(sql)?;
+    tx.execute("DELETE FROM licence WHERE corpus_id = ?1", params![corpus_id]).map_err(sql)?;
     for (path, header, _) in &rows {
         let found = index.resolve(path, header.as_deref());
         tx.prepare_cached("UPDATE file SET licence = ?1 WHERE corpus_id = ?2 AND path = ?3")
             .map_err(sql)?
             .execute(params![found.spdx, corpus_id, path])
             .map_err(sql)?;
-        tx.prepare_cached(
-            "INSERT INTO licence (corpus_id, path, spdx, source) VALUES (?1, ?2, ?3, ?4)",
-        )
-        .map_err(sql)?
-        .execute(params![corpus_id, path, found.spdx, found.source])
-        .map_err(sql)?;
+        tx.prepare_cached("INSERT INTO licence (corpus_id, path, spdx, source) VALUES (?1, ?2, ?3, ?4)")
+            .map_err(sql)?
+            .execute(params![corpus_id, path, found.spdx, found.source])
+            .map_err(sql)?;
     }
     Ok(())
 }
 
-fn index(
-    store: &mut Store,
-    repo: &Repo,
-    name: &str,
-    existing: Option<Corpus>,
-    rev: &str,
-) -> crate::Result<(Corpus, IndexRun)> {
+fn index(store: &mut Store, repo: &Repo, name: &str, existing: Option<Corpus>, rev: &str) -> crate::Result<(Corpus, IndexRun)> {
     let started = Instant::now();
     let commit = repo.rev_parse(rev)?;
     let format = repo.object_format()?;
@@ -758,10 +640,7 @@ fn index(
     let top = repo.toplevel().to_string_lossy().to_string();
     let listing = repo.ls_tree(&commit)?;
     let ctx = select::Context::from_paths(listing.iter().map(|e| e.path.as_str()));
-    let tx = store
-        .conn_mut()
-        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
-        .map_err(sql)?;
+    let tx = store.conn_mut().transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).map_err(sql)?;
     let prior_head = match &existing {
         Some(c) => tx
             .query_row("SELECT head, object_format FROM corpus WHERE id = ?1", params![c.id], |row| {
@@ -790,40 +669,31 @@ fn index(
     let mut counters = Counters::default();
     let mut reader = repo.blob_reader()?;
     for entry in &listing {
-        if let Some(set) = &touched {
-            if !set.contains(&entry.path) {
-                if select::skip_read(&entry.path, &ctx) || entry.size > MAX_READ {
-                    counters.skipped += 1;
-                    continue;
-                }
-                let stored: bool = tx
-                    .query_row(
-                        "SELECT EXISTS(SELECT 1 FROM blob WHERE object_format = ?1 AND oid = ?2 AND (is_binary = 1 OR (facts >= ?3 AND (facts_family IS NOT NULL OR ?4 = 0))))",
-                        params![
-                            format,
-                            entry.oid,
-                            facts::VERSION,
-                            crate::symbols::family(select::language(&entry.path)).is_some()
-                        ],
-                        |row| row.get(0),
-                    )
-                    .map_err(sql)?;
-                if stored {
-                    counters.reused += 1;
-                    continue;
-                }
+        if let Some(set) = &touched
+            && !set.contains(&entry.path)
+        {
+            if select::skip_read(&entry.path, &ctx) || entry.size > MAX_READ {
+                counters.skipped += 1;
+                continue;
+            }
+            let stored: bool = tx
+                .query_row(
+                    "SELECT EXISTS(SELECT 1 FROM blob WHERE object_format = ?1 AND oid = ?2 AND (is_binary = 1 OR (facts >= ?3 AND (facts_family IS NOT NULL OR ?4 = 0))))",
+                    params![
+                        format,
+                        entry.oid,
+                        facts::VERSION,
+                        crate::symbols::family(select::language(&entry.path)).is_some()
+                    ],
+                    |row| row.get(0),
+                )
+                .map_err(sql)?;
+            if stored {
+                counters.reused += 1;
+                continue;
             }
         }
-        process_entry(
-            &tx,
-            &mut reader,
-            entry,
-            &ctx,
-            &format,
-            corpus_id,
-            &commit,
-            &mut counters,
-        )?;
+        process_entry(&tx, &mut reader, entry, &ctx, &format, corpus_id, &commit, &mut counters)?;
     }
     drop(reader);
 
@@ -832,12 +702,8 @@ fn index(
     if touched.is_some() {
         gone.extend(removals);
     } else {
-        let mut stmt = tx
-            .prepare("SELECT path FROM file WHERE corpus_id = ?1")
-            .map_err(sql)?;
-        let rows = stmt
-            .query_map(params![corpus_id], |r| r.get::<_, String>(0))
-            .map_err(sql)?;
+        let mut stmt = tx.prepare("SELECT path FROM file WHERE corpus_id = ?1").map_err(sql)?;
+        let rows = stmt.query_map(params![corpus_id], |r| r.get::<_, String>(0)).map_err(sql)?;
         for row in rows {
             let path = row.map_err(sql)?;
             if !present.contains(path.as_str()) {
@@ -849,18 +715,12 @@ fn index(
         if present.contains(path.as_str()) {
             continue;
         }
-        tx.execute(
-            "DELETE FROM file WHERE corpus_id = ?1 AND path = ?2",
-            params![corpus_id, path],
-        )
-        .map_err(sql)?;
+        tx.execute("DELETE FROM file WHERE corpus_id = ?1 AND path = ?2", params![corpus_id, path])
+            .map_err(sql)?;
     }
 
-    tx.execute(
-        "UPDATE file SET \"commit\" = ?1 WHERE corpus_id = ?2",
-        params![commit, corpus_id],
-    )
-    .map_err(sql)?;
+    tx.execute("UPDATE file SET \"commit\" = ?1 WHERE corpus_id = ?2", params![commit, corpus_id])
+        .map_err(sql)?;
     refresh_roles(&tx, &ctx, &format, corpus_id)?;
     refresh_licences(&tx, &format, corpus_id)?;
     crate::search::index::sync(&tx, corpus_id, &format, repo)?;
@@ -871,20 +731,14 @@ fn index(
         crate::related::link(&tx)?;
     }
     let has_memory: bool = tx
-        .query_row(
-            "SELECT EXISTS(SELECT 1 FROM memory_record WHERE corpus_id = ?1)",
-            params![corpus_id],
-            |row| row.get(0),
-        )
+        .query_row("SELECT EXISTS(SELECT 1 FROM memory_record WHERE corpus_id = ?1)", params![corpus_id], |row| {
+            row.get(0)
+        })
         .map_err(sql)?;
     if !unchanged || !has_memory {
         crate::memory::after_index(&tx, repo, corpus_id)?;
     }
-    tx.execute(
-        "DELETE FROM scan_finding WHERE corpus_id = ?1",
-        params![corpus_id],
-    )
-    .map_err(sql)?;
+    tx.execute("DELETE FROM scan_finding WHERE corpus_id = ?1", params![corpus_id]).map_err(sql)?;
     tx.execute(
         "INSERT INTO scan_finding (corpus_id, path, rule, line, fingerprint) \
          SELECT f.corpus_id, f.path, bf.rule, bf.line, bf.fingerprint \
@@ -930,9 +784,7 @@ fn index(
     )
     .map_err(sql)?;
     let query = format!("SELECT {CORPUS_COLUMNS} FROM corpus WHERE id = ?1");
-    let corpus = tx
-        .query_row(&query, params![corpus_id], corpus_from_row)
-        .map_err(sql)?;
+    let corpus = tx.query_row(&query, params![corpus_id], corpus_from_row).map_err(sql)?;
     tx.commit().map_err(sql)?;
     Ok((corpus, run))
 }

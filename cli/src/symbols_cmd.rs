@@ -127,9 +127,7 @@ pub fn symbols(args: &[String]) -> ExitCode {
             Err(e) => fail(e),
         };
     }
-    let sql = format!(
-        "SELECT f.path, CAST(u.start_line AS TEXT), u.kind, u.qualified {join} ORDER BY f.path, u.start_line, u.idx"
-    );
+    let sql = format!("SELECT f.path, CAST(u.start_line AS TEXT), u.kind, u.qualified {join} ORDER BY f.path, u.start_line, u.idx");
     match rows(&store, &sql, 4) {
         Ok(found) => {
             for row in found {

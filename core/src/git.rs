@@ -53,10 +53,7 @@ pub fn without_credentials(url: &str) -> String {
 }
 
 fn run_in(root: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
-    let out = base_command(root)
-        .args(args)
-        .output()
-        .map_err(|e| format!("cannot run git: {e}"))?;
+    let out = base_command(root).args(args).output().map_err(|e| format!("cannot run git: {e}"))?;
     if !out.status.success() {
         let msg = String::from_utf8_lossy(&out.stderr);
         return Err(format!("git {} failed: {}", args.join(" "), msg.trim()));
@@ -80,17 +77,13 @@ pub fn is_zero_oid(oid: &str) -> bool {
 
 impl Repo {
     pub fn open(path: &Path) -> Result<Repo, String> {
-        let canon = path
-            .canonicalize()
-            .map_err(|e| format!("cannot open {}: {e}", path.display()))?;
+        let canon = path.canonicalize().map_err(|e| format!("cannot open {}: {e}", path.display()))?;
         let out = run_in(&canon, &["rev-parse", "--show-toplevel"])?;
         let top = String::from_utf8_lossy(&out).trim().to_string();
         if top.is_empty() {
             return Err(format!("{} is not inside a git work tree", canon.display()));
         }
-        Ok(Repo {
-            root: PathBuf::from(top),
-        })
+        Ok(Repo { root: PathBuf::from(top) })
     }
 
     pub fn toplevel(&self) -> &Path {
@@ -111,21 +104,14 @@ impl Repo {
         match self.run(&["rev-parse", "--show-object-format"]) {
             Ok(out) => {
                 let text = String::from_utf8_lossy(&out).trim().to_string();
-                if text == "sha256" {
-                    Ok(text)
-                } else {
-                    Ok("sha1".to_string())
-                }
+                if text == "sha256" { Ok(text) } else { Ok("sha1".to_string()) }
             }
             Err(_) => Ok("sha1".to_string()),
         }
     }
 
     pub fn remote_url(&self) -> Option<String> {
-        let out = base_command(&self.root)
-            .args(["config", "--get", "remote.origin.url"])
-            .output()
-            .ok()?;
+        let out = base_command(&self.root).args(["config", "--get", "remote.origin.url"]).output().ok()?;
         if !out.status.success() {
             return None;
         }
@@ -140,10 +126,7 @@ impl Repo {
             if record.is_empty() {
                 continue;
             }
-            let tab = record
-                .iter()
-                .position(|b| *b == b'\t')
-                .ok_or_else(|| "malformed ls-tree record".to_string())?;
+            let tab = record.iter().position(|b| *b == b'\t').ok_or_else(|| "malformed ls-tree record".to_string())?;
             let meta = String::from_utf8_lossy(&record[..tab]);
             let mut parts = meta.split_whitespace();
             let mode = parts.next().unwrap_or("").to_string();
@@ -155,38 +138,20 @@ impl Repo {
             }
             let size = size_text.parse::<u64>().unwrap_or(0);
             let (path, path_hex) = decode_path(&record[tab + 1..]);
-            entries.push(Entry {
-                mode,
-                kind,
-                oid,
-                size,
-                path,
-                path_hex,
-            });
+            entries.push(Entry { mode, kind, oid, size, path, path_hex });
         }
         Ok(entries)
     }
 
     pub fn changed(&self, from: &str, to: &str) -> Result<Vec<Change>, String> {
-        let out = self.run(&[
-            "diff-tree",
-            "-r",
-            "--raw",
-            "--no-renames",
-            "-z",
-            "--end-of-options",
-            from,
-            to,
-        ])?;
+        let out = self.run(&["diff-tree", "-r", "--raw", "--no-renames", "-z", "--end-of-options", from, to])?;
         let mut tokens = out.split(|b| *b == 0).filter(|t| !t.is_empty());
         let mut changes = Vec::new();
         while let Some(meta) = tokens.next() {
             if meta.first() != Some(&b':') {
                 continue;
             }
-            let path_bytes = tokens
-                .next()
-                .ok_or_else(|| "diff-tree record without a path".to_string())?;
+            let path_bytes = tokens.next().ok_or_else(|| "diff-tree record without a path".to_string())?;
             let text = String::from_utf8_lossy(&meta[1..]);
             let mut parts = text.split_whitespace();
             let old_mode = parts.next().unwrap_or("").to_string();
@@ -229,32 +194,19 @@ impl BlobReader {
             .spawn()
             .map_err(|e| format!("cannot start git cat-file: {e}"))?;
         let stdin = child.stdin.take();
-        let stdout = child
-            .stdout
-            .take()
-            .ok_or_else(|| "git cat-file has no stdout".to_string())?;
-        Ok(BlobReader {
-            child,
-            stdin,
-            stdout: BufReader::new(stdout),
-        })
+        let stdout = child.stdout.take().ok_or_else(|| "git cat-file has no stdout".to_string())?;
+        Ok(BlobReader { child, stdin, stdout: BufReader::new(stdout) })
     }
 
     pub fn read(&mut self, oid: &str) -> Result<Option<Vec<u8>>, String> {
-        let stdin = self
-            .stdin
-            .as_mut()
-            .ok_or_else(|| "blob reader is closed".to_string())?;
+        let stdin = self.stdin.as_mut().ok_or_else(|| "blob reader is closed".to_string())?;
         stdin
             .write_all(oid.as_bytes())
             .and_then(|_| stdin.write_all(b"\n"))
             .and_then(|_| stdin.flush())
             .map_err(|e| format!("write to git cat-file failed: {e}"))?;
         let mut header = String::new();
-        let n = self
-            .stdout
-            .read_line(&mut header)
-            .map_err(|e| format!("read from git cat-file failed: {e}"))?;
+        let n = self.stdout.read_line(&mut header).map_err(|e| format!("read from git cat-file failed: {e}"))?;
         if n == 0 {
             return Err("git cat-file ended unexpectedly".to_string());
         }
@@ -270,13 +222,9 @@ impl BlobReader {
             .and_then(|s| s.parse::<usize>().ok())
             .ok_or_else(|| format!("bad cat-file header: {header}"))?;
         let mut data = vec![0u8; size];
-        self.stdout
-            .read_exact(&mut data)
-            .map_err(|e| format!("short read from git cat-file: {e}"))?;
+        self.stdout.read_exact(&mut data).map_err(|e| format!("short read from git cat-file: {e}"))?;
         let mut newline = [0u8; 1];
-        self.stdout
-            .read_exact(&mut newline)
-            .map_err(|e| format!("short read from git cat-file: {e}"))?;
+        self.stdout.read_exact(&mut newline).map_err(|e| format!("short read from git cat-file: {e}"))?;
         if kind != "blob" {
             return Ok(None);
         }

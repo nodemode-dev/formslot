@@ -104,10 +104,10 @@ fn walk_into(root: &Path, dir: &Path, out: &mut Vec<String>) -> crate::Result<()
             if !SKIPPED_DIRS.contains(&name.as_str()) {
                 walk_into(root, &entry.path(), out)?;
             }
-        } else if kind.is_file() {
-            if let Ok(rel) = entry.path().strip_prefix(root) {
-                out.push(rel.to_string_lossy().replace('\\', "/"));
-            }
+        } else if kind.is_file()
+            && let Ok(rel) = entry.path().strip_prefix(root)
+        {
+            out.push(rel.to_string_lossy().replace('\\', "/"));
         }
     }
     Ok(())
@@ -155,11 +155,7 @@ fn hash_in(repo: &Path, rel: &str) -> Option<(String, i64)> {
     Some(manifest::hash_text(&data))
 }
 
-fn resolve(
-    files: &HashSet<&str>,
-    names: &HashMap<String, Vec<String>>,
-    entry: &FileEntry,
-) -> (String, &'static str) {
+fn resolve(files: &HashSet<&str>, names: &HashMap<String, Vec<String>>, entry: &FileEntry) -> (String, &'static str) {
     if let Some(target) = &entry.target {
         return (target.clone(), "target");
     }
@@ -168,10 +164,7 @@ fn resolve(
     }
     if let Some(candidates) = names.get(base_name(&entry.path)) {
         let best = candidates.iter().map(|c| suffix_score(c, &entry.path)).max().unwrap_or(0);
-        let top: Vec<&String> = candidates
-            .iter()
-            .filter(|c| suffix_score(c, &entry.path) == best)
-            .collect();
+        let top: Vec<&String> = candidates.iter().filter(|c| suffix_score(c, &entry.path) == best).collect();
         if top.len() == 1 {
             return (top[0].clone(), "name");
         }
@@ -184,12 +177,11 @@ fn reason_for(conn: &Connection, row: &SlotRow) -> String {
     let mut parts = Vec::new();
     if let Some(reason) = manifest::text_at(manifest, &["statusReason"]) {
         parts.push(reason.to_string());
-    } else if row.status == "declined" {
-        if let Ok(events) = storage::events(conn, &row.id) {
-            if let Some(event) = events.iter().rev().find(|e| e.action == "decline") {
-                parts.push(event.note.clone());
-            }
-        }
+    } else if row.status == "declined"
+        && let Ok(events) = storage::events(conn, &row.id)
+        && let Some(event) = events.iter().rev().find(|e| e.action == "decline")
+    {
+        parts.push(event.note.clone());
     }
     if let Some(by) = manifest::text_at(manifest, &["supersededBy"]) {
         parts.push(format!("use {by}"));
@@ -302,13 +294,7 @@ pub fn plan(conn: &Connection, repo: &Path, ids: &[String], force: bool) -> crat
     Ok(Plan { repo: repo.display().to_string(), slots, warnings })
 }
 
-pub fn apply(
-    store: &mut Store,
-    repo: &Path,
-    ids: &[String],
-    force: bool,
-    dry_run: bool,
-) -> crate::Result<Applied> {
+pub fn apply(store: &mut Store, repo: &Path, ids: &[String], force: bool, dry_run: bool) -> crate::Result<Applied> {
     let planned = plan(store.conn(), repo, ids, force)?;
     let mut lock = lock::read(repo)?.unwrap_or_else(Lock::empty);
     let mut notes = Vec::new();
@@ -325,7 +311,10 @@ pub fn apply(
         let kept: Vec<LockFile> = previous.map(|i| lock.slots[i].files.clone()).unwrap_or_default();
         let mut files = Vec::new();
         for file in &slot.files {
-            if let Some(old) = kept.iter().find(|f| f.path == file.target && f.origin_sha256 == file.origin_sha256 && !f.origin_sha256.is_empty()) {
+            if let Some(old) = kept
+                .iter()
+                .find(|f| f.path == file.target && f.origin_sha256 == file.origin_sha256 && !f.origin_sha256.is_empty())
+            {
                 files.push(old.clone());
                 continue;
             }
@@ -378,7 +367,12 @@ pub fn apply(
     } else {
         notes.push(format!("dry run: {} would hold:\n{}", path.display(), lock::render(&lock)?.trim_end()));
     }
-    Ok(Applied { plan: planned, lockfile: path.display().to_string(), wrote: !dry_run, notes })
+    Ok(Applied {
+        plan: planned,
+        lockfile: path.display().to_string(),
+        wrote: !dry_run,
+        notes,
+    })
 }
 
 fn state_of(local: bool, origin: bool) -> &'static str {

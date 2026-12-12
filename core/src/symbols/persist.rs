@@ -19,11 +19,8 @@ pub fn store(conn: &Connection, object_format: &str, oid: &str, x: &Extracted) -
 
 fn write(conn: &Connection, object_format: &str, oid: &str, x: &Extracted) -> crate::Result<()> {
     for table in ["unit", "unit_ref", "unit_import"] {
-        conn.execute(
-            &format!("DELETE FROM {table} WHERE object_format = ?1 AND oid = ?2"),
-            params![object_format, oid],
-        )
-        .map_err(sql)?;
+        conn.execute(&format!("DELETE FROM {table} WHERE object_format = ?1 AND oid = ?2"), params![object_format, oid])
+            .map_err(sql)?;
     }
     let mut unit = conn
         .prepare_cached(
@@ -52,19 +49,13 @@ fn write(conn: &Connection, object_format: &str, oid: &str, x: &Extracted) -> cr
         .map_err(sql)?;
     }
     let mut reference = conn
-        .prepare_cached(
-            "INSERT INTO unit_ref (object_format, oid, name, kind, line) VALUES (?1, ?2, ?3, ?4, ?5)",
-        )
+        .prepare_cached("INSERT INTO unit_ref (object_format, oid, name, kind, line) VALUES (?1, ?2, ?3, ?4, ?5)")
         .map_err(sql)?;
     for r in &x.refs {
-        reference
-            .execute(params![object_format, oid, r.name, r.kind, r.line as i64])
-            .map_err(sql)?;
+        reference.execute(params![object_format, oid, r.name, r.kind, r.line as i64]).map_err(sql)?;
     }
     let mut import = conn
-        .prepare_cached(
-            "INSERT INTO unit_import (object_format, oid, source, names, line) VALUES (?1, ?2, ?3, ?4, ?5)",
-        )
+        .prepare_cached("INSERT INTO unit_import (object_format, oid, source, names, line) VALUES (?1, ?2, ?3, ?4, ?5)")
         .map_err(sql)?;
     for i in &x.imports {
         import

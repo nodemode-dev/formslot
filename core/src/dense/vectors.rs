@@ -120,11 +120,8 @@ pub fn build(
             )
             .map_err(sql)?;
         }
-        conn.execute(
-            &format!("DELETE FROM {TABLE} WHERE rowid NOT IN (SELECT unit_id FROM dense_done)"),
-            [],
-        )
-        .map_err(sql)?;
+        conn.execute(&format!("DELETE FROM {TABLE} WHERE rowid NOT IN (SELECT unit_id FROM dense_done)"), [])
+            .map_err(sql)?;
         let already: i64 = conn
             .query_row(
                 "SELECT COUNT(*) FROM dense_done d JOIN search_unit s ON s.id = d.unit_id WHERE s.corpus_id = ?1",
@@ -168,13 +165,9 @@ pub fn build(
                         stats.skipped += 1;
                         continue;
                     }
-                    tx.execute(
-                        &format!("INSERT INTO {TABLE} (rowid, embedding) VALUES (?1, ?2)"),
-                        params![id, blob_of(&vector)],
-                    )
-                    .map_err(sql)?;
-                    tx.execute("INSERT OR REPLACE INTO dense_done (unit_id) VALUES (?1)", params![id])
+                    tx.execute(&format!("INSERT INTO {TABLE} (rowid, embedding) VALUES (?1, ?2)"), params![id, blob_of(&vector)])
                         .map_err(sql)?;
+                    tx.execute("INSERT OR REPLACE INTO dense_done (unit_id) VALUES (?1)", params![id]).map_err(sql)?;
                     stats.embedded += 1;
                 }
             }
@@ -228,16 +221,8 @@ pub fn status(conn: &Connection) -> crate::Result<Vec<CorpusStatus>> {
     rows.collect::<Result<Vec<_>, _>>().map_err(sql)
 }
 
-pub fn nearest(
-    conn: &Connection,
-    corpora: &[Target],
-    scope: Option<i64>,
-    vector: &[f32],
-    limit: usize,
-) -> crate::Result<Vec<Hit>> {
-    let total: i64 = conn
-        .query_row("SELECT COUNT(*) FROM dense_done", [], |r| r.get(0))
-        .map_err(sql)?;
+pub fn nearest(conn: &Connection, corpora: &[Target], scope: Option<i64>, vector: &[f32], limit: usize) -> crate::Result<Vec<Hit>> {
+    let total: i64 = conn.query_row("SELECT COUNT(*) FROM dense_done", [], |r| r.get(0)).map_err(sql)?;
     let reach = total.min(KNN_CAP).max(1);
     let mut k = ((limit * OVERFETCH).max(limit + 50) as i64).min(reach);
     loop {
@@ -249,14 +234,7 @@ pub fn nearest(
     }
 }
 
-fn nearest_k(
-    conn: &Connection,
-    corpora: &[Target],
-    scope: Option<i64>,
-    vector: &[f32],
-    limit: usize,
-    k: i64,
-) -> crate::Result<Vec<Hit>> {
+fn nearest_k(conn: &Connection, corpora: &[Target], scope: Option<i64>, vector: &[f32], limit: usize, k: i64) -> crate::Result<Vec<Hit>> {
     let mut stmt = conn
         .prepare(&format!(
             "SELECT s.id, s.corpus_id, s.path, s.qualified, s.kind, s.signature, s.start_line, s.end_line, v.distance \
@@ -286,11 +264,7 @@ fn nearest_k(
     let mut out: Vec<Hit> = Vec::new();
     for row in rows {
         let (row, distance) = row.map_err(sql)?;
-        let name = corpora
-            .iter()
-            .find(|c| c.id == row.corpus_id)
-            .map(|c| c.name.clone())
-            .unwrap_or_default();
+        let name = corpora.iter().find(|c| c.id == row.corpus_id).map(|c| c.name.clone()).unwrap_or_default();
         if !corpora.iter().any(|c| c.id == row.corpus_id) {
             continue;
         }

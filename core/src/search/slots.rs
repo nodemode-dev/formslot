@@ -44,9 +44,7 @@ const RULE_DOCS: [&str; 3] = ["CLAUDE.md", "AGENTS.md", "NOTICE.md"];
 const DEEP_PATH_RANK: usize = 40;
 
 fn is_rule_slot(id: &str, kind: &str, files: &[(String, i64)]) -> bool {
-    kind == "rule"
-        || id.starts_with("rule.")
-        || (!files.is_empty() && files.iter().all(|(p, _)| RULE_DOCS.contains(&p.as_str())))
+    kind == "rule" || id.starts_with("rule.") || (!files.is_empty() && files.iter().all(|(p, _)| RULE_DOCS.contains(&p.as_str())))
 }
 
 fn str_of<'a>(v: &'a Value, key: &str) -> &'a str {
@@ -193,16 +191,18 @@ pub fn rank(conn: &Connection, query: &str, units: &[Hit], deep: &[Hit], corpora
             text.push((i, score));
         }
     }
-    text.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal).then_with(|| docs[a.0].m.id.cmp(&docs[b.0].m.id)));
+    text.sort_by(|a, b| {
+        b.1.partial_cmp(&a.1)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| docs[a.0].m.id.cmp(&docs[b.0].m.id))
+    });
     let mut files: Vec<(usize, f64)> = Vec::new();
     for (i, d) in docs.iter().enumerate() {
         let mut score = 0.0;
         let source = if d.rule { deep } else { units };
         for (rank, h) in source.iter().filter(|h| !STYLE_KINDS.contains(&h.unit_kind.as_str())).enumerate() {
-            let same_repo = d.rule
-                || d.m.origin_repo.is_empty()
-                || h.corpus == d.m.origin_repo
-                || !corpora.iter().any(|c| c.name == d.m.origin_repo);
+            let same_repo =
+                d.rule || d.m.origin_repo.is_empty() || h.corpus == d.m.origin_repo || !corpora.iter().any(|c| c.name == d.m.origin_repo);
             if same_repo && d.m.files.iter().any(|(p, _)| *p == h.path) {
                 score += 1.0 / (RRF_K + (rank + 1) as f64);
             }
@@ -211,7 +211,11 @@ pub fn rank(conn: &Connection, query: &str, units: &[Hit], deep: &[Hit], corpora
             files.push((i, score));
         }
     }
-    files.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal).then_with(|| docs[a.0].m.id.cmp(&docs[b.0].m.id)));
+    files.sort_by(|a, b| {
+        b.1.partial_cmp(&a.1)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| docs[a.0].m.id.cmp(&docs[b.0].m.id))
+    });
     let text_scores: HashMap<usize, f64> = text.iter().cloned().collect();
     let need = FOREIGN_SLOT_COVERAGE;
     let in_files = |i: usize, list: &[Hit]| -> bool {

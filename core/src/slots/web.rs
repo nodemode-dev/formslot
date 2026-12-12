@@ -54,10 +54,14 @@ pub fn get_value(conn: &Connection, id: &str) -> crate::Result<Option<Value>> {
 
 pub fn list(query: &str) -> Reply {
     let status = status_filter(query);
-    if let Some(s) = &status {
-        if !manifest::STATUSES.contains(&s.as_str()) {
-            return Reply::error(400, "bad_request", "The status is not one of proposed, canonical, deprecated, declined, superseded.");
-        }
+    if let Some(s) = &status
+        && !manifest::STATUSES.contains(&s.as_str())
+    {
+        return Reply::error(
+            400,
+            "bad_request",
+            "The status is not one of proposed, canonical, deprecated, declined, superseded.",
+        );
     }
     match open().and_then(|store| list_value(store.conn(), status.as_deref())) {
         Ok(value) => Reply::ok(&value),

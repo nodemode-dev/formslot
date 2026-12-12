@@ -201,6 +201,7 @@ impl<'a> Cx<'a> {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn unit(
         &mut self,
         kind: &str,
@@ -217,10 +218,7 @@ impl<'a> Cx<'a> {
             Some(b) => b.start_byte().clamp(start, end),
             None => end,
         };
-        let signature = truncate(
-            collapse(self.src.get(start..cut).unwrap_or("")),
-            SIGNATURE_LIMIT,
-        );
+        let signature = truncate(collapse(self.src.get(start..cut).unwrap_or("")), SIGNATURE_LIMIT);
         self.out.units.push(Unit {
             kind: kind.to_string(),
             name: name.to_string(),
@@ -254,11 +252,7 @@ impl<'a> Cx<'a> {
         if source.is_empty() {
             return;
         }
-        self.out.imports.push(Import {
-            source: source.to_string(),
-            names,
-            line,
-        });
+        self.out.imports.push(Import { source: source.to_string(), names, line });
     }
 
     pub(crate) fn css_vars(&mut self, text: &str, first_line: u32) {
@@ -270,9 +264,7 @@ impl<'a> Cx<'a> {
             if !rest.starts_with("--") {
                 continue;
             }
-            let end = rest
-                .find(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_'))
-                .unwrap_or(rest.len());
+            let end = rest.find(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_')).unwrap_or(rest.len());
             let name = &rest[..end];
             let line = first_line + text[..at].matches('\n').count() as u32;
             self.reference(name, "css_var", line);

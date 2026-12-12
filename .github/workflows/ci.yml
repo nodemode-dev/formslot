@@ -22,7 +22,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
       - uses: swatinem/rust-cache@v2
+      - name: Formatting matches rustfmt.toml
+        run: cargo fmt --check
+      - name: Clippy with warnings as errors
+        run: cargo clippy --locked --all-targets -- -D warnings
       - name: Engine and command line
         run: cargo test --locked
       - name: The notices generator
