@@ -620,13 +620,11 @@ fn encode_u64(values: &[u64]) -> Vec<u8> {
 }
 
 fn decode_u32(blob: &[u8]) -> Vec<u32> {
-    blob.chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect()
+    blob.as_chunks::<4>().0.iter().map(|c| u32::from_le_bytes(*c)).collect()
 }
 
 fn decode_u64(blob: &[u8]) -> Vec<u64> {
-    blob.chunks_exact(8)
-        .map(|c| u64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]]))
-        .collect()
+    blob.as_chunks::<8>().0.iter().map(|c| u64::from_le_bytes(*c)).collect()
 }
 
 pub fn store(conn: &Connection, object_format: &str, oid: &str, prints: &[Print]) -> crate::Result<()> {

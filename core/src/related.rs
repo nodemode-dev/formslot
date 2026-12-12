@@ -91,7 +91,7 @@ pub fn built(conn: &Connection) -> crate::Result<bool> {
 }
 
 fn decode(blob: &[u8]) -> Vec<u32> {
-    blob.chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect()
+    blob.as_chunks::<4>().0.iter().map(|c| u32::from_le_bytes(*c)).collect()
 }
 
 fn mix(mut x: u64) -> u64 {
