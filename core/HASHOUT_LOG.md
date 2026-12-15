@@ -112,6 +112,15 @@ core/
 
 `FORMSLOT_DATA_DIR`, else `~/.formslot` (`USERPROFILE` on Windows). The folder is created on first use with mode 0700 on unix. Files inside get 0600 where they are created (lock, discovery, log); `corpus.sqlite` gets its mode from the store in S2.
 
+### config.rs · data_dir_path without HOME, and --data-dir (v0.20.0)
+- refers-to: core/src/config.rs :: data_dir_path, DATA_DIR_ENV; cli/src/main.rs :: take_data_dir; cli/src/mcp_cmd.rs :: run
+- kind: rationale
+- logged: v0.20.0 · 2026-12-15
+
+The order is now `FORMSLOT_DATA_DIR`, then `HOME` or `USERPROFILE` plus `.formslot`, then `XDG_DATA_HOME/formslot`, then `./.formslot`; an empty variable counts as unset (an empty `HOME` used to give `./.formslot` by accident). An Android app process has no `HOME` of its own. Every Form app that carries `libformslot.so` sets one for the child (form.md's `Engine.kt` passes `HOME` = `filesDir` and `TMPDIR` = `cacheDir` to its server, which formslot inherits; formskills' `FormSlot.kt` sets `HOME` and `XDG_DATA_HOME` to `filesDir/formslot`; formMCP, form.ext, formweb and formtxt set `HOME` too), so today the data folder is `<HOME>/.formslot` inside the app's private storage. `XDG_DATA_HOME` is the next place because formskills already passes it; it is never consulted on a desktop where `HOME` is set, so desktop paths do not move.
+
+`formslot --data-dir <path> <command>` is the explicit form a host can pass: it must come before the command, is made absolute against the current folder, and is written to `FORMSLOT_DATA_DIR` for this process before anything else runs (one thread, so `set_var` is sound), so `serve --detach`, hooks and any program formslot starts see the same folder. Decided against a per-command flag: every command reads the data folder, and a flag only some commands took would be the kind of drift the help text cannot show. `formslot mcp` now stops with a plain line naming `--data-dir` and `FORMSLOT_DATA_DIR` when the folder cannot be made (an app that started it with the read-only `/` as its current folder and no `HOME`), instead of answering `initialize` and failing on the first tool call with an SQLite error.
+
 ## discovery.rs
 
 ### discovery.rs · lock
