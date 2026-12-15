@@ -36,7 +36,8 @@
   <a href="#built-for-agents">Agents</a> ·
   <a href="#under-the-hood">Under the hood</a> ·
   <a href="#download">Download</a> ·
-  <a href="#run-it-from-source">Run from source</a>
+  <a href="#run-it-from-source">Run from source</a> ·
+  <a href="#android">Android</a>
 </p>
 
 <table>
@@ -157,12 +158,46 @@ cd formslot
 
 On Windows use `formslot_oc_install.bat` and `formslot.bat`. New users can double-click `Install formslot.command` (macOS) or `Install formslot.bat` (Windows). The plain-language guide is [`docs/GUIDE.md`](docs/GUIDE.md).
 
-`FORMSLOT_DATA_DIR` moves the data folder from `~/.formslot`; `FORMSLOT_PORT` moves the service port from 5645 (`0` picks a free one).
+`FORMSLOT_DATA_DIR`, or `--data-dir <path>` before the command, moves the data folder from `~/.formslot`; `FORMSLOT_PORT` moves the service port from 5645 (`0` picks a free one).
 
 > [!IMPORTANT]
 > **Status:** release. The dense search tier is opt-in and off by default. See [`docs/eval`](docs/eval) for the reports.
 
 **Contributing:** branch from `main`, keep changes to source here, and leave packaging and releases to formcompiler. See [`CONTRIBUTING.md`](CONTRIBUTING.md), the [code of conduct](CODE_OF_CONDUCT.md) and [`AGENTS.md`](AGENTS.md).
+
+## Android
+
+FormSlot has no Android app of its own. It runs on Android in two ways.
+
+**Inside the Form apps.** form.md, form.ext, formweb, formtxt, formskills and formMCP build FormSlot from this repository for `aarch64-linux-android` and carry it in their APK as `lib/arm64-v8a/libformslot.so`, a program of its own. The app starts it as `libformslot.so mcp` and talks to it over MCP on stdio; FormSlot is never linked into the app. Each of those APKs says so in its notices:
+
+> The FormSlot code in Android builds of this app is licensed under GPL-3.0. Source: https://github.com/nodemode-dev/formslot
+
+The app's own licence is unchanged. The build they run, and that CI runs on every commit, is:
+
+```sh
+NDK=/path/to/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin
+CC_aarch64_linux_android=$NDK/aarch64-linux-android34-clang \
+AR_aarch64_linux_android=$NDK/llvm-ar \
+CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$NDK/aarch64-linux-android34-clang \
+  cargo build --locked --release -p formslot-cli --target aarch64-linux-android
+```
+
+The result needs only Android's own `libc`, `libm` and `libdl`, and runs on Android 14 (API 34) and newer.
+
+**Data location.** FormSlot keeps its store in the data folder, chosen in this order: `formslot --data-dir <path> <command>` (before the command), `FORMSLOT_DATA_DIR`, `$HOME/.formslot`, then `$XDG_DATA_HOME/formslot`. An Android app process has no home folder of its own, so the Form apps set `HOME` to their private files folder when they start FormSlot, and the store lands in `<app files>/.formslot` (formskills uses `<app files>/formslot/.formslot`). It goes when the app's data is cleared or the app is removed. A host that wants another place passes `--data-dir`. Android has no password store a program can reach, so `formslot key set` keeps the Anthropic key in a file in the data folder that only the app can read, and says so. `pack --count remote` checks `api.anthropic.com` against the Mozilla root list built into FormSlot, because Android's own certificate store needs the Java runtime the app has and FormSlot does not.
+
+**In Termux.** Agents on an Android device (Claude Code, Codex, OpenCode, Grok Build) run in [Termux](https://termux.dev), and FormSlot builds and runs there as on Linux:
+
+```sh
+pkg install git rust clang
+git clone https://github.com/nodemode-dev/formslot
+cd formslot
+./formslot_oc_install     # builds the release binary; several minutes on a phone
+./formslot setup          # places formslot in $PREFIX/bin, already on PATH
+```
+
+In Termux the data folder is `~/.formslot` in Termux's home, `formslot doctor` gives `pkg install` lines for what is missing, and `formslot install <repo>` and `formslot connect` work as on Linux.
 
 ## Repository
 
