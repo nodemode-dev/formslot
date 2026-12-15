@@ -16,7 +16,7 @@ Contract version: 1 · formslot v0.2.0
 
 ## Data folder
 
-`FORMSLOT_DATA_DIR`, else `~/.formslot`. It holds:
+`formslot --data-dir <path> <command>` (the option comes before the command, is made absolute, and is passed on as `FORMSLOT_DATA_DIR` to every program formslot starts), else `FORMSLOT_DATA_DIR`, else `$HOME/.formslot` (`USERPROFILE` when `HOME` is unset), else `$XDG_DATA_HOME/formslot`, else `./.formslot`. An empty variable counts as unset. On Android the host app sets `HOME` (or passes `--data-dir`) to its private files folder; `formslot mcp` exits 1 with a line naming both when the folder cannot be made. It holds:
 
 | File | Mode | What |
 | --- | --- | --- |
