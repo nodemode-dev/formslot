@@ -67,6 +67,45 @@ jobs:
           test -x "$CARGO_TARGET_DIR/release/formslot-cli"
           env PATH=/usr/bin:/bin ./formslot version
 
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NDK_VERSION: 28.2.13676358
+      API: 34
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: swatinem/rust-cache@v2
+        with:
+          key: aarch64-linux-android
+      - name: The NDK the Form apps build FormSlot with
+        run: |
+          sdk="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          (yes || true) | "$sdk/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null
+          echo "NDK_BIN=$(echo "$sdk/ndk/$NDK_VERSION"/toolchains/llvm/prebuilt/*/bin)" >> "$GITHUB_ENV"
+      - name: The command the Form apps run to build libformslot.so
+        run: |
+          export CC_aarch64_linux_android="$NDK_BIN/aarch64-linux-android$API-clang"
+          export AR_aarch64_linux_android="$NDK_BIN/llvm-ar"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$NDK_BIN/aarch64-linux-android$API-clang"
+          cargo build --locked --release -p formslot-cli --target aarch64-linux-android
+      - name: The program is an aarch64 Android executable
+        run: |
+          bin=target/aarch64-linux-android/release/formslot-cli
+          file "$bin" | tee /dev/stderr | grep -q 'ARM aarch64'
+          "$NDK_BIN/llvm-readelf" -l "$bin" | grep -q '/system/bin/linker64'
+          version="$(sed -n 's/^version *= *"\(.*\)"/\1/p' Cargo.toml | head -1)"
+          mkdir -p dist
+          cp "$bin" "dist/formslot-v$version-android-arm64"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: formslot-android-arm64
+          path: dist/formslot-v*-android-arm64
+          if-no-files-found: error
+
   release-windows:
     runs-on: windows-latest
     timeout-minutes: 40
