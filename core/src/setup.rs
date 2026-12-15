@@ -25,7 +25,10 @@ pub fn termux_prefix() -> Option<PathBuf> {
     if !cfg!(target_os = "android") {
         return None;
     }
-    env::var_os("PREFIX").filter(|v| !v.is_empty()).map(PathBuf::from).filter(|p| p.join("bin").is_dir())
+    env::var_os("PREFIX")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .filter(|p| p.join("bin").is_dir())
 }
 
 pub fn os() -> Os {
