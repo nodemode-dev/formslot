@@ -1506,3 +1506,11 @@ That happened on this pull request: GitHub's stable was Rust 1.100, whose clippy
 - logged: v0.20.0 · 2026-12-15
 
 On Android formslot is its own program started by a Form app (`libformslot.so`) or a Termux shell, with no Java runtime in its process. `rustls-platform-verifier` on Android calls into the Java `X509TrustManager` and needs `init_hosted` with a JVM and a Context first; without it the first TLS check panics ("Expect rustls-platform-verifier to be initialized"). So on `target_os = "android"` `count_tokens` uses `RootCerts::WebPki`, the Mozilla list ureq already compiles in (webpki-roots, already in NOTICE.md); every other target keeps the system store. Decided against initialising the verifier through JNI: there is no JVM to attach to in a child process, and only this one call uses TLS. Checked: the Android build compiles; the call itself was not made from a device.
+
+### core/src/setup.rs · Termux
+
+- refers-to: core/src/setup.rs :: Os::Termux, termux_prefix, os, hint, user_bin_dir
+- kind: rationale
+- logged: v0.20.0 · 2026-12-15
+
+Agents on an Android device run in Termux, an aarch64 Linux userland on Android's own C library, so formslot built there has `target_os = "android"`. `termux_prefix` is `$PREFIX` when the program is an Android build and `$PREFIX/bin` exists (Termux sets `PREFIX=/data/data/com.termux/files/usr`); a Form app's copy started from `nativeLibraryDir` has no `PREFIX` and is never taken for Termux. In Termux, setup places the program in `$PREFIX/bin`, which is already on PATH, so no shell startup file is edited, and the hints for git and ripgrep are `pkg install git` and `pkg install ripgrep`. Decided against `~/.local/bin` there: it would need a PATH line in a startup file whose choice depends on how Termux starts its shell, while `$PREFIX/bin` is where every Termux package puts its programs and needs no line at all. No service manager, file watcher or shell hook in formslot assumes a desktop: the service is started by formslot itself, and Claude Code's hooks call the program by its full path. Checked: the Android build compiles; not run inside Termux here (no device).
