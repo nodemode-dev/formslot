@@ -16,11 +16,25 @@ pub enum Os {
     Fedora,
     Arch,
     OtherLinux,
+    Termux,
     Windows,
     Other,
 }
 
+pub fn termux_prefix() -> Option<PathBuf> {
+    if !cfg!(target_os = "android") {
+        return None;
+    }
+    env::var_os("PREFIX")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .filter(|p| p.join("bin").is_dir())
+}
+
 pub fn os() -> Os {
+    if termux_prefix().is_some() {
+        return Os::Termux;
+    }
     if cfg!(target_os = "macos") {
         return Os::Mac;
     }
@@ -94,6 +108,7 @@ fn hint(tool: &str, os: Os) -> String {
         ("git", Os::Fedora) => "sudo dnf install git".into(),
         ("git", Os::Arch) => "sudo pacman -S git".into(),
         ("git", Os::Windows) => "winget install --id Git.Git -e".into(),
+        ("git", Os::Termux) => "pkg install git".into(),
         ("git", _) => "install git from https://git-scm.com".into(),
         ("claude", Os::Mac) => "brew install --cask claude-code".into(),
         ("claude", Os::Windows) => "winget install Anthropic.ClaudeCode".into(),
@@ -103,6 +118,7 @@ fn hint(tool: &str, os: Os) -> String {
         ("rg", Os::Fedora) => "sudo dnf install ripgrep".into(),
         ("rg", Os::Arch) => "sudo pacman -S ripgrep".into(),
         ("rg", Os::Windows) => "winget install BurntSushi.ripgrep.MSVC".into(),
+        ("rg", Os::Termux) => "pkg install ripgrep".into(),
         ("rg", _) => "see https://github.com/BurntSushi/ripgrep#installation".into(),
         ("gitleaks", Os::Mac) => brew("gitleaks"),
         ("gitleaks", Os::Debian) => {
@@ -206,6 +222,8 @@ pub fn user_bin_dir() -> Option<PathBuf> {
     if cfg!(windows) {
         let base = env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty()).map(PathBuf::from)?;
         Some(base.join("Programs").join("formslot"))
+    } else if let Some(prefix) = termux_prefix() {
+        Some(prefix.join("bin"))
     } else {
         Some(home_dir()?.join(".local").join("bin"))
     }

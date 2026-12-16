@@ -8,17 +8,22 @@ pub fn port() -> u16 {
     env::var("FORMSLOT_PORT").ok().and_then(|v| v.trim().parse::<u16>().ok()).unwrap_or(DEFAULT_PORT)
 }
 
-fn home() -> PathBuf {
-    env::var_os("HOME")
-        .or_else(|| env::var_os("USERPROFILE"))
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("."))
+pub const DATA_DIR_ENV: &str = "FORMSLOT_DATA_DIR";
+
+fn set(name: &str) -> Option<PathBuf> {
+    env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from)
 }
 
 pub fn data_dir_path() -> PathBuf {
-    match env::var_os("FORMSLOT_DATA_DIR") {
-        Some(v) if !v.is_empty() => PathBuf::from(v),
-        _ => home().join(".formslot"),
+    if let Some(dir) = set(DATA_DIR_ENV) {
+        return dir;
+    }
+    if let Some(home) = set("HOME").or_else(|| set("USERPROFILE")) {
+        return home.join(".formslot");
+    }
+    match set("XDG_DATA_HOME") {
+        Some(data) => data.join("formslot"),
+        None => PathBuf::from(".formslot"),
     }
 }
 

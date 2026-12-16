@@ -112,6 +112,15 @@ core/
 
 `FORMSLOT_DATA_DIR`, else `~/.formslot` (`USERPROFILE` on Windows). The folder is created on first use with mode 0700 on unix. Files inside get 0600 where they are created (lock, discovery, log); `corpus.sqlite` gets its mode from the store in S2.
 
+### config.rs · data_dir_path without HOME, and --data-dir (v0.20.0)
+- refers-to: core/src/config.rs :: data_dir_path, DATA_DIR_ENV; cli/src/main.rs :: take_data_dir; cli/src/mcp_cmd.rs :: run
+- kind: rationale
+- logged: v0.20.0 · 2026-12-15
+
+The order is now `FORMSLOT_DATA_DIR`, then `HOME` or `USERPROFILE` plus `.formslot`, then `XDG_DATA_HOME/formslot`, then `./.formslot`; an empty variable counts as unset (an empty `HOME` used to give `./.formslot` by accident). An Android app process has no `HOME` of its own. Every Form app that carries `libformslot.so` sets one for the child (form.md's `Engine.kt` passes `HOME` = `filesDir` and `TMPDIR` = `cacheDir` to its server, which formslot inherits; formskills' `FormSlot.kt` sets `HOME` and `XDG_DATA_HOME` to `filesDir/formslot`; formMCP, form.ext, formweb and formtxt set `HOME` too), so today the data folder is `<HOME>/.formslot` inside the app's private storage. `XDG_DATA_HOME` is the next place because formskills already passes it; it is never consulted on a desktop where `HOME` is set, so desktop paths do not move.
+
+`formslot --data-dir <path> <command>` is the explicit form a host can pass: it must come before the command, is made absolute against the current folder, and is written to `FORMSLOT_DATA_DIR` for this process before anything else runs (one thread, so `set_var` is sound), so `serve --detach`, hooks and any program formslot starts see the same folder. Decided against a per-command flag: every command reads the data folder, and a flag only some commands took would be the kind of drift the help text cannot show. `formslot mcp` now stops with a plain line naming `--data-dir` and `FORMSLOT_DATA_DIR` when the folder cannot be made (an app that started it with the read-only `/` as its current folder and no `HOME`), instead of answering `initialize` and failing on the first tool call with an SQLite error.
+
 ## discovery.rs
 
 ### discovery.rs · lock
@@ -1489,3 +1498,19 @@ The first step of setup and `doctor` list the agent programs the person may conn
 `cargo clippy --all-targets -- -D warnings` failed with 72 errors on Rust 1.97 (65 in core, 7 more in cli once core passed). Each site was fixed by hand where the lint names a plain rewrite: nested `if` joined into one `if let` chain, `sort_by_key` in place of `sort_by` on one key (the order of equal keys is kept, both sorts are stable), `.into()` and `Ok(..?)` dropped where the type was already the result's, a loop counter replaced by `enumerate`, `Excerpter` derives `Default`, and so on. Behaviour is unchanged at every site. Three functions keep their eight or nine arguments under `#[allow(clippy::too_many_arguments)]` on that function only, as `corpus.rs :: process_entry` already did: `eval_model.rs :: one`, `suggest.rs :: record` and `symbols/mod.rs :: Cx::unit`. Bundling their arguments into a struct would touch every caller for no gain, and a workspace `clippy.toml` threshold would loosen the lint for every other function. The three `type_complexity` sites got a `type` alias instead of an allow, the fix the lint asks for. CI now runs the check, so a new lint on a later stable shows up on the pull request that meets it.
 
 That happened on this pull request: GitHub's stable was Rust 1.100, whose clippy adds `chunks_exact_to_as_chunks`, and it named the three blob decoders, `dedup.rs :: decode_u32`, `dedup.rs :: decode_u64` and `related.rs :: decode`. Each now reads `as_chunks::<N>().0` and turns every fixed-size array with `from_le_bytes`. `as_chunks` drops a trailing partial chunk exactly as `chunks_exact` did, so a blob whose length is not a multiple of the width decodes the same, and it is stable since Rust 1.88, below the workspace's `rust-version` of 1.90. Checked with clippy 1.100 and 1.97 under `-D warnings`, `cargo fmt --check` and `cargo test --locked` on both.
+
+### core/src/count.rs · the bundled roots on Android
+
+- refers-to: core/src/count.rs :: remote; NOTICE.md (webpki-roots paragraph)
+- kind: rationale
+- logged: v0.20.0 · 2026-12-15
+
+On Android formslot is its own program started by a Form app (`libformslot.so`) or a Termux shell, with no Java runtime in its process. `rustls-platform-verifier` on Android calls into the Java `X509TrustManager` and needs `init_hosted` with a JVM and a Context first; without it the first TLS check panics ("Expect rustls-platform-verifier to be initialized"). So on `target_os = "android"` `count_tokens` uses `RootCerts::WebPki`, the Mozilla list ureq already compiles in (webpki-roots, already in NOTICE.md); every other target keeps the system store. Decided against initialising the verifier through JNI: there is no JVM to attach to in a child process, and only this one call uses TLS. Checked: the Android build compiles; the call itself was not made from a device.
+
+### core/src/setup.rs · Termux
+
+- refers-to: core/src/setup.rs :: Os::Termux, termux_prefix, os, hint, user_bin_dir
+- kind: rationale
+- logged: v0.20.0 · 2026-12-15
+
+Agents on an Android device run in Termux, an aarch64 Linux userland on Android's own C library, so formslot built there has `target_os = "android"`. `termux_prefix` is `$PREFIX` when the program is an Android build and `$PREFIX/bin` exists (Termux sets `PREFIX=/data/data/com.termux/files/usr`); a Form app's copy started from `nativeLibraryDir` has no `PREFIX` and is never taken for Termux. In Termux, setup places the program in `$PREFIX/bin`, which is already on PATH, so no shell startup file is edited, and the hints for git and ripgrep are `pkg install git` and `pkg install ripgrep`. Decided against `~/.local/bin` there: it would need a PATH line in a startup file whose choice depends on how Termux starts its shell, while `$PREFIX/bin` is where every Termux package puts its programs and needs no line at all. No service manager, file watcher or shell hook in formslot assumes a desktop: the service is started by formslot itself, and Claude Code's hooks call the program by its full path. Checked: the Android build compiles; not run inside Termux here (no device).

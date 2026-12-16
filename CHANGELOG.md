@@ -2,6 +2,23 @@
 
 Versions are written `vX.Y.Z` with dots. Dates are US Eastern. Each section is written from `git log`; the reasons behind a change are in the `HASHOUT_LOG.md` beside the code. This file starts at 0.16.0; earlier versions are in the git history.
 
+## 0.20.0 · 2026-12-15
+
+FormSlot runs on Android, as its own small program inside the Form apps that offer coding agents there, and in Termux.
+
+### New
+- `--data-dir [folder]` before any command chooses the data folder for that run, the same as `FORMSLOT_DATA_DIR`. A Form app on Android passes its own private folder this way.
+- When `HOME` is not set, as in an Android app's process, the data folder falls back to `XDG_DATA_HOME`.
+- Termux: `formslot setup` puts `formslot` in `$PREFIX/bin` and shows the `pkg install` lines for `git` and `ripgrep` instead of the desktop install lines.
+- A release build for Android on 64-bit Arm (Android 14 or newer), made by CI with the same NDK the Form apps use.
+
+### Fixed
+- Android: counting tokens with your Anthropic key works. It checks the server's certificate against the bundled Mozilla roots there, since the platform's own check needs a Java runtime that a program on Android does not have.
+- `formslot mcp` now stops with one plain line naming `--data-dir` when its data folder cannot be made, instead of failing after the agent has connected.
+
+### Changed
+- The Form apps that carry FormSlot on Android say in their notices that the FormSlot code is GPL-3.0, with where its source is. FormSlot's own licence is unchanged.
+
 ## 0.19.1 · 2026-12-11
 
 - For contributors: `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` both pass, and CI now runs them. A `rustfmt.toml` follows the code's own width (140 columns, imports in written order); `cargo fmt` wrote the remaining places in one commit of its own. The clippy errors on Rust 1.97 were fixed site by site with no change in behaviour; three functions with eight or nine arguments keep them under a function-level allow.

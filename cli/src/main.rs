@@ -83,8 +83,10 @@ const HELP: &str = "formslot: the Form family's context service
   version    print the version
   help       this text
 
+  --data-dir <path>   before the command, for example `formslot --data-dir <path> mcp`: the data folder for this run and the programs it starts; takes precedence over FORMSLOT_DATA_DIR
+
   FORMSLOT_PORT       the port (5645); 0 asks the system for a free one
-  FORMSLOT_DATA_DIR   the data folder (~/.formslot)
+  FORMSLOT_DATA_DIR   the data folder (~/.formslot; $XDG_DATA_HOME/formslot when HOME is unset)
   FORMSLOT_IDLE_MINUTES   stop the service after this many minutes with no lease and no request (10); 0 turns it off
   FORMSLOT_IDLE_SECONDS   the same in seconds, for checking; takes precedence
   FORMSLOT_LEASE_SECONDS  how long a lease lasts without a heartbeat (90)
@@ -107,9 +109,39 @@ fn quiet_on_closed_pipe() {
     }));
 }
 
+fn take_data_dir(args: &mut Vec<String>) -> Result<(), String> {
+    let given = match args.first().map(String::as_str) {
+        Some("--data-dir") if args.len() > 1 => {
+            let dir = args[1].clone();
+            args.drain(..2);
+            dir
+        }
+        Some("--data-dir") => return Err("--data-dir needs a folder".to_string()),
+        Some(first) => match first.strip_prefix("--data-dir=") {
+            Some(dir) => {
+                let dir = dir.to_string();
+                args.remove(0);
+                dir
+            }
+            None => return Ok(()),
+        },
+        None => return Ok(()),
+    };
+    if given.trim().is_empty() {
+        return Err("--data-dir needs a folder".to_string());
+    }
+    let dir = std::path::absolute(&given).map_err(|e| format!("--data-dir {given}: {e}"))?;
+    unsafe { std::env::set_var(formslot_core::config::DATA_DIR_ENV, &dir) };
+    Ok(())
+}
+
 fn main() -> ExitCode {
     quiet_on_closed_pipe();
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    if let Err(e) = take_data_dir(&mut args) {
+        eprintln!("formslot: {e}");
+        return ExitCode::from(2);
+    }
     if args.is_empty() && std::io::IsTerminal::is_terminal(&std::io::stdin()) && std::io::IsTerminal::is_terminal(&std::io::stdout()) {
         return setup_cmd::bare();
     }
