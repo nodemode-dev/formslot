@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.20.0" src="https://img.shields.io/badge/version-0.20.0-eef0f4?style=flat-square">
+  <img alt="version 0.21.0" src="https://img.shields.io/badge/version-0.21.0-eef0f4?style=flat-square">
   <img alt="Rust" src="https://img.shields.io/badge/Rust-1.90%2B-dea584?style=flat-square&logo=rust&logoColor=white">
   <img alt="SQLite" src="https://img.shields.io/badge/SQLite-bundled-0f80cc?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.20.0" src="https://img.shields.io/badge/status-Live%20--%20v0.20.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.21.0" src="https://img.shields.io/badge/status-Live%20--%20v0.21.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -167,7 +167,7 @@ On Windows use `formslot_oc_install.bat` and `formslot.bat`. New users can doubl
 
 ## Android
 
-FormSlot has no Android app of its own. It runs on Android in two ways.
+FormSlot has no window, so it has no Android app of its own. It runs on Android in two ways.
 
 **Inside the Form apps.** form.md, form.ext, formweb, formtxt, formskills and formMCP build FormSlot from this repository for `aarch64-linux-android` and carry it in their APK as `lib/arm64-v8a/libformslot.so`, a program of its own. The app starts it as `libformslot.so mcp` and talks to it over MCP on stdio; FormSlot is never linked into the app. Each of those APKs says so in its notices:
 
@@ -187,7 +187,16 @@ The result needs only Android's own `libc`, `libm` and `libdl`, and runs on Andr
 
 **Data location.** FormSlot keeps its store in the data folder, chosen in this order: `formslot --data-dir <path> <command>` (before the command), `FORMSLOT_DATA_DIR`, `$HOME/.formslot`, then `$XDG_DATA_HOME/formslot`. An Android app process has no home folder of its own, so the Form apps set `HOME` to their private files folder when they start FormSlot, and the store lands in `<app files>/.formslot` (formskills uses `<app files>/formslot/.formslot`). It goes when the app's data is cleared or the app is removed. A host that wants another place passes `--data-dir`. Android has no password store a program can reach, so `formslot key set` keeps the Anthropic key in a file in the data folder that only the app can read, and says so. `pack --count remote` checks `api.anthropic.com` against the Mozilla root list built into FormSlot, because Android's own certificate store needs the Java runtime the app has and FormSlot does not.
 
-**In Termux.** Agents on an Android device (Claude Code, Codex, OpenCode, Grok Build) run in [Termux](https://termux.dev), and FormSlot builds and runs there as on Linux:
+**In Termux.** Agents on an Android device (Claude Code, Codex, OpenCode, Grok Build) run in [Termux](https://termux.dev), and FormSlot runs there as on Linux. Each release from 0.21.0 has it built for 64-bit Arm, Android 14 or newer: download `formslot-v<version>-android-arm64.tar.gz` from the [releases page](https://github.com/nodemode-dev/formslot/releases/latest), then in the folder that holds it:
+
+```sh
+pkg install git ripgrep
+tar xzf formslot-*-android-arm64.tar.gz
+cd formslot-v*-android-arm64
+./formslot setup          # places formslot in $PREFIX/bin, already on PATH
+```
+
+To build it on the device instead:
 
 ```sh
 pkg install git rust clang
