@@ -8,6 +8,9 @@ usage() {
 setup/build_release          build the release binary and stage dist/formslot-vX.Y.Z-<os>-<arch>/ and its .tar.gz
                              on Linux, also dist/formslot-vX.Y.Z-linux-<arch>.zip, the file FormPortal installs (needs zip)
   --dmg                      on macOS, also pack the staged folder into dist/formslot-vX.Y.Z-macos-<arch>.dmg
+  --android                  build the command line program for Android on 64-bit Arm (Termux, Android 14 or newer) into
+                             dist/formslot-vX.Y.Z-android-arm64.tar.gz; NDK_HOME names an NDK, or ANDROID_SDK_ROOT
+                             (or ANDROID_HOME) an Android SDK whose sdkmanager installs the pinned one
   FORMSLOT_DIST_DIR=<dir>    stage somewhere other than ./dist
   CARGO_TARGET_DIR=<dir>     build somewhere other than ./target
   APPLE_SIGNING_IDENTITY=<identity>
@@ -18,9 +21,11 @@ USAGE
 }
 
 dmg=0
+android=0
 case "${1:-}" in
   "") ;;
   --dmg) dmg=1 ;;
+  --android) android=1 ;;
   -h|--help) usage; exit 0 ;;
   *) usage >&2; exit 2 ;;
 esac
@@ -44,13 +49,40 @@ case "$(uname -m)" in
   *) arch="$(uname -m)" ;;
 esac
 
+target=""
+if [ "$android" = 1 ]; then
+  target=aarch64-linux-android
+  ndk_version=28.2.13676358
+  sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+  if [ -z "${NDK_HOME:-}" ]; then
+    [ -n "$sdk" ] || die "set NDK_HOME to an Android NDK, or ANDROID_SDK_ROOT to an Android SDK"
+    NDK_HOME="$sdk/ndk/$ndk_version"
+    if [ ! -d "$NDK_HOME" ]; then
+      manager="$(command -v sdkmanager || echo "$sdk/cmdline-tools/latest/bin/sdkmanager")"
+      [ -x "$manager" ] || die "no sdkmanager to install the NDK with; set NDK_HOME to an NDK instead"
+      say "installing NDK $ndk_version"
+      (yes || true) | "$manager" --sdk_root="$sdk" --install "ndk;$ndk_version" > /dev/null
+    fi
+  fi
+  host=linux-x86_64
+  [ "$os" != macos ] || host=darwin-x86_64
+  tools="$NDK_HOME/toolchains/llvm/prebuilt/$host/bin"
+  [ -x "$tools/${target}34-clang" ] || die "no ${target}34-clang in $tools"
+  rustup target list --installed 2>/dev/null | grep -qx "$target" || rustup target add "$target"
+  export CC_aarch64_linux_android="$tools/${target}34-clang"
+  export AR_aarch64_linux_android="$tools/llvm-ar"
+  export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$tools/${target}34-clang"
+  os=android
+  arch=arm64
+fi
+
 version="$(sed -n 's/^version = "\([0-9][0-9.]*\)".*/\1/p' Cargo.toml | head -1)"
 [ -n "$version" ] || die "no workspace version found in Cargo.toml"
 
 say "building formslot-cli v$version for $os-$arch"
-cargo build --release --locked -p formslot-cli
+cargo build --release --locked -p formslot-cli ${target:+--target "$target"}
 
-bin="${CARGO_TARGET_DIR:-target}/release/formslot-cli"
+bin="${CARGO_TARGET_DIR:-target}/${target:+$target/}release/formslot-cli"
 [ -x "$bin" ] || die "the release binary is missing at $bin"
 if [ "$os" = macos ] && "$bin" dense status >/dev/null 2>&1; then
   die "this program was built with the dense feature; a macOS release is built without it, because the hardened runtime refuses the ONNX Runtime library it loads unless the program is signed with the disable-library-validation entitlement"

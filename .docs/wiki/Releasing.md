@@ -8,7 +8,7 @@ FormSlot builds nothing for release in its own repository. formcompiler (nodemod
 2. The last commit of a series is `chore(release): vX.Y.Z`, changing every version site and adding the CHANGELOG section.
 3. The owner's `fpush` signs the commits and merges the pull request when CI passes.
 4. The owner runs `formai-build`, which creates or moves `compile_vX.Y.Z` to main's head; nobody pushes a `compile_v*` branch by hand.
-5. formcompiler reads the version from `Cargo.toml`, waits for CI on that commit, and builds macOS (Apple silicon and Intel) with `setup/build_release --dmg`, Linux x64 with `setup/build_release`, and Windows x64 with `setup/build_release.bat --no-sums`. FormSlot has no Android extra in formcompiler; the Android program is built by the apps that carry it.
+5. formcompiler reads the version from `Cargo.toml`, waits for CI on that commit, and builds macOS (Apple silicon and Intel) with `setup/build_release --dmg`, Linux x64 with `setup/build_release`, and Windows x64 with `setup/build_release.bat --no-sums`. Its `android` extra runs `setup/build_release --android` and attaches the Termux program as `formslot-v<version>-android-arm64.tar.gz`; the apps that carry FormSlot still build their own copy.
 6. formcompiler opens a draft release `vX.Y.Z` on this repository; the owner reviews and publishes it.
 
 ## Version sites

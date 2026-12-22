@@ -14,7 +14,7 @@ CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$NDK/aarch64-linux-android34-clang \
   cargo build --locked --release -p formslot-cli --target aarch64-linux-android
 ```
 
-The result needs only Android's own libc, libm and libdl and runs on Android 14 (API 34) and newer. CI checks that it is an aarch64 Android executable and keeps it as the `formslot-android-arm64` artifact.
+The result needs only Android's own libc, libm and libdl and runs on Android 14 (API 34) and newer. CI checks that it is an aarch64 Android executable, then packs it with `setup/build_release --android` and keeps the archive as the `formslot-android-arm64` artifact.
 
 **Data folder.** An app process has no home folder, so the app passes `--data-dir` (or sets `HOME` to its private files folder) and the store lands in the app's private storage. When `HOME` is unset FormSlot falls back to `XDG_DATA_HOME`. `formslot mcp` stops with one plain line naming `--data-dir` when its folder cannot be made.
 
@@ -24,7 +24,7 @@ The result needs only Android's own libc, libm and libdl and runs on Android 14 
 
 ## In Termux
 
-Claude Code, Codex, OpenCode and Grok Build on an Android device run in Termux, and FormSlot builds and runs there as on Linux:
+Claude Code, Codex, OpenCode and Grok Build on an Android device run in Termux, and FormSlot runs there as on Linux. From v0.21.0 each release has `formslot-v<version>-android-arm64.tar.gz` for 64-bit Arm and Android 14 or newer: unpack it and run `./formslot setup`. To build it on the device instead:
 
 ```sh
 pkg install git rust clang
