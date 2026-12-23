@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.21.0" src="https://img.shields.io/badge/version-0.21.0-eef0f4?style=flat-square">
+  <img alt="version 0.22.0" src="https://img.shields.io/badge/version-0.22.0-eef0f4?style=flat-square">
   <img alt="Rust" src="https://img.shields.io/badge/Rust-1.90%2B-dea584?style=flat-square&logo=rust&logoColor=white">
   <img alt="SQLite" src="https://img.shields.io/badge/SQLite-bundled-0f80cc?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.21.0" src="https://img.shields.io/badge/status-Live%20--%20v0.21.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.22.0" src="https://img.shields.io/badge/status-Live%20--%20v0.22.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -107,7 +107,8 @@ FormSlot has 13 MCP tools (`slot_find`, `slot_get`, `slot_source`, `slot_context
 formslot add ~/code/my-repo                       # index a repository at HEAD
 formslot recall "seam carving"                    # ranked memory records with a token estimate
 formslot pack "add a section to the Preferences dialog" --corpus my-repo --tokens 4000
-formslot mcp                                      # MCP server on stdio, started by the agent program
+formslot run mcp                                  # MCP server on stdio, started by the agent program (formslot mcp is the same)
+formslot run mcp --check                          # one line: the version and the number of tools
 ```
 
 Which agent program gets what:
