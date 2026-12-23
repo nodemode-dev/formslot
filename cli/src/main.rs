@@ -73,9 +73,10 @@ const HELP: &str = "formslot: the Form family's context service
   pack <task> [--corpus C] [--tokens N] [--tier T1|T4|T16] [--json]   a P0/P1/P2 context pack
   eval [--gold F] [--corpus C] [--arm formslot|baseline|dense|all] [--k 1,4,10] [--half all|tuning|held-out] [--json] [--out F]   recall, MRR, nDCG, tokens and latency over a gold set
   eval --arm model [--sample N] [--model M] [--runs R] [--seed S] [--jobs J] [--max-cost USD] [--out F]   the only arm that calls a model: claude -p with and without the pack, pass rate, tokens, cost (uses your Claude Code login)
-  key set | remove [anthropic] | status [--json]   the Anthropic key for `pack --count remote`: set reads it from standard input and saves it in the system password store (a file only you can read where there is none); status never reads the password store
+  key set | remove [anthropic] | status [--json]   the Anthropic key for `pack --count remote`: set reads it from standard input and saves it in the system password store (an encrypted file only you can read where there is none); status never reads the password store
   agents sync [--check]             in a source checkout, write agents/manifest.json (the MCP tools with their classes, and the skills) from the definitions; --check exits 1 while the file differs
-  mcp        serve MCP over stdio (newline-delimited JSON-RPC) for an agent's .mcp.json
+  run mcp    serve MCP over stdio (newline-delimited JSON-RPC) for an agent's .mcp.json; mcp and --mcp are the same
+  run mcp --check   one JSON line with the version and the number of tools
   check [--mode warn|deny|off]      PreToolUse hook: reads the hook JSON on stdin, answers declines and reuse
   hook <event>                      Claude Code hook: SessionStart, UserPromptSubmit, PostToolUse, SubagentStart, Stop
   install <repo> [--mode warn|deny] [--enable] [--dry-run]   connect a repository to Claude Code: merge the hooks and the MCP entry, keeping every other key, and write the formslot-lookup and formslot-curation skills and the formslot-scout agent into .claude/skills and .claude/agents
@@ -185,7 +186,8 @@ fn main() -> ExitCode {
         "check" => hook_cmd::check(&args[1..]),
         "hook" => hook_cmd::event(&args[1..]),
         "install" => hook_cmd::install(&args[1..]),
-        "mcp" => mcp_cmd::run(&args[1..]),
+        "mcp" | "--mcp" => mcp_cmd::run(&args[1..]),
+        "run" if args.get(1).map(String::as_str) == Some("mcp") => mcp_cmd::run(&args[2..]),
         "version" | "--version" | "-V" => {
             println!("formslot {VERSION}");
             ExitCode::SUCCESS

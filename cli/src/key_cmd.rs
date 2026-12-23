@@ -60,8 +60,8 @@ fn set() -> ExitCode {
         }
         Ok(Place::File) => {
             println!(
-                "This computer has no password store formslot can reach, so the Anthropic key is saved in a file only you can read: {}",
-                keys::file_path(ANTHROPIC).display()
+                "This computer has no password store formslot can reach, so the Anthropic key is saved in an encrypted file only you can read: {}",
+                formslot_core::sealed::path().display()
             );
             ExitCode::SUCCESS
         }

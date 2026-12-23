@@ -68,6 +68,7 @@ fn manifest(root: &Path) -> String {
             "approval_gated": [],
             "own_store": own_store,
             "transports": ["stdio", "http"],
+            "launch": { "binary": "formslot", "args": ["run", "mcp"] },
             "protocols": mcp::supported(),
         },
         "skills": skills(root),

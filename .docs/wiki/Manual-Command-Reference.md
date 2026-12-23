@@ -1,6 +1,6 @@
 # Manual: Command Reference
 
-Every command, from `formslot help` (v0.20.0). FormSlot has no keyboard shortcuts or menus; these commands are its whole interface. Put `--data-dir <path>` before any command to use another data folder. Back to [[User-Manual]].
+Every command, from `formslot help` (v0.22.0). FormSlot has no keyboard shortcuts or menus; these commands are its whole interface. Put `--data-dir <path>` before any command to use another data folder. Back to [[User-Manual]].
 
 ## Setup and the service
 
@@ -50,7 +50,8 @@ Every command, from `formslot help` (v0.20.0). FormSlot has no keyboard shortcut
 | --- | --- |
 | `install <repo> [--mode warn\|deny] [--enable] [--dry-run]` | Connect a project to Claude Code |
 | `connect codex\|cursor\|antigravity\|grok [<repo>] [--user] [--remove] [--dry-run]` | Connect another agent program |
-| `mcp` | The MCP server on stdio, started by the agent program |
+| `run mcp` (or `mcp`) | The MCP server on stdio, started by the agent program |
+| `run mcp --check` | One line with the version and the number of tools |
 | `check [--mode warn\|deny\|off]`, `hook <event>` | Claude Code's hooks (run by Claude Code, not by you) |
 | `agents sync [--check]` | In a source checkout, write the agents manifest |
 | `key set`, `key remove [anthropic]`, `key status` | The Anthropic key |

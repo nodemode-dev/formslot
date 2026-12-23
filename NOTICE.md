@@ -41,7 +41,7 @@ The default binary also contains the transitive crates of ureq and keyring, with
 | rustls-platform-verifier | 0.7.1 | MIT OR Apache-2.0 | checks server certificates against the operating system's store |
 | rustls-native-certs | 0.8.5 | Apache-2.0 OR ISC OR MIT | reads the system root store on Linux and other Unix systems |
 | openssl-probe | 0.2.2 | MIT OR Apache-2.0 | finds the system certificate files on Linux |
-| ring | 0.17.14 | Apache-2.0 AND ISC | cryptography for rustls; parts derive from BoringSSL and OpenSSL, under ISC and the OpenSSL-compatible terms ring's licence file records |
+| ring | 0.17.14 | Apache-2.0 AND ISC | cryptography for rustls, and AES-256-GCM for the sealed key file where there is no password store (`core`); parts derive from BoringSSL and OpenSSL, under ISC and the OpenSSL-compatible terms ring's licence file records |
 | untrusted | 0.9.0 | ISC | input parsing for ring and webpki |
 | subtle | 2.6.1 | BSD-3-Clause | constant-time comparisons |
 | webpki-roots | 1.0.11 | CDLA-Permissive-2.0 | the bundled Mozilla root certificate list |

@@ -351,3 +351,11 @@ Owner decision: `setup --remove` keeps the person's Anthropic key in the system 
 - logged: v0.19.0 · 2026-12-11
 
 `connect --user` took `HOME` first on every system. On Windows a shell such as MSYS2 or Cygwin can set `HOME` to a folder that is not the user profile, while Codex, Cursor, Antigravity and Grok Build read their files under the profile, so the entry could land where the program never looks. It now uses `setup::home_dir`, which setup already uses: `USERPROFILE` first on Windows, `HOME` first elsewhere, and the message names the variable that system needs.
+
+### cli/src/main.rs, cli/src/mcp_cmd.rs · run mcp, --mcp and --check
+
+- refers-to: cli/src/main.rs :: main, HELP; cli/src/mcp_cmd.rs :: run; cli/src/agents_cmd.rs :: manifest (`mcp.launch`)
+- kind: rationale
+- logged: v0.22.0 · 2026-12-22
+
+Every Form app starts its MCP server with `run mcp`. `mcp` stays, because `install`, `connect`, the plugin and the Android apps have written it into people's settings, and `--mcp` is taken too. Only the pair `run mcp` is matched; `run` alone is still an unknown command. `--check` prints one JSON line from the tool definitions and does not make the data folder. The manifest's `mcp.launch` names `formslot`, the program in the release archive (cargo builds it as `formslot-cli`). What `install` and `connect` write is unchanged.

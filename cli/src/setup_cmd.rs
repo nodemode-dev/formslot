@@ -1387,7 +1387,9 @@ impl Remove {
             self.failed = true;
             return;
         }
-        match critical(|| engine::remove_data_dir(&data)) {
+        let removed = critical(|| engine::remove_data_dir(&data));
+        formslot_core::sealed::drop_key();
+        match removed {
             Ok(left) if left.is_empty() => {
                 self.ui.tag("done", &format!("deleted {}", engine::shown(&data)));
                 self.done.push("deleted the data folder".into());
@@ -1408,7 +1410,7 @@ impl Remove {
 
     /// Removal never deletes the Anthropic key; the summary says where it still is and how to delete it.
     fn keep_key(&mut self) {
-        let file_left = keys::file_path(keys::ANTHROPIC).is_file();
+        let file_left = keys::file_left(keys::ANTHROPIC);
         if let Some(line) = key_left::kept(self.key, file_left) {
             self.kept.push(line);
         }

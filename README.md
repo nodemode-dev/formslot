@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.21.0" src="https://img.shields.io/badge/version-0.21.0-eef0f4?style=flat-square">
+  <img alt="version 0.22.0" src="https://img.shields.io/badge/version-0.22.0-eef0f4?style=flat-square">
   <img alt="Rust" src="https://img.shields.io/badge/Rust-1.90%2B-dea584?style=flat-square&logo=rust&logoColor=white">
   <img alt="SQLite" src="https://img.shields.io/badge/SQLite-bundled-0f80cc?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.21.0" src="https://img.shields.io/badge/status-Live%20--%20v0.21.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.22.0" src="https://img.shields.io/badge/status-Live%20--%20v0.22.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -107,7 +107,8 @@ FormSlot has 13 MCP tools (`slot_find`, `slot_get`, `slot_source`, `slot_context
 formslot add ~/code/my-repo                       # index a repository at HEAD
 formslot recall "seam carving"                    # ranked memory records with a token estimate
 formslot pack "add a section to the Preferences dialog" --corpus my-repo --tokens 4000
-formslot mcp                                      # MCP server on stdio, started by the agent program
+formslot run mcp                                  # MCP server on stdio, started by the agent program (formslot mcp is the same)
+formslot run mcp --check                          # one line: the version and the number of tools
 ```
 
 Which agent program gets what:
@@ -185,7 +186,7 @@ CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$NDK/aarch64-linux-android34-clang \
 
 The result needs only Android's own `libc`, `libm` and `libdl`, and runs on Android 14 (API 34) and newer.
 
-**Data location.** FormSlot keeps its store in the data folder, chosen in this order: `formslot --data-dir <path> <command>` (before the command), `FORMSLOT_DATA_DIR`, `$HOME/.formslot`, then `$XDG_DATA_HOME/formslot`. An Android app process has no home folder of its own, so the Form apps set `HOME` to their private files folder when they start FormSlot, and the store lands in `<app files>/.formslot` (formskills uses `<app files>/formslot/.formslot`). It goes when the app's data is cleared or the app is removed. A host that wants another place passes `--data-dir`. Android has no password store a program can reach, so `formslot key set` keeps the Anthropic key in a file in the data folder that only the app can read, and says so. `pack --count remote` checks `api.anthropic.com` against the Mozilla root list built into FormSlot, because Android's own certificate store needs the Java runtime the app has and FormSlot does not.
+**Data location.** FormSlot keeps its store in the data folder, chosen in this order: `formslot --data-dir <path> <command>` (before the command), `FORMSLOT_DATA_DIR`, `$HOME/.formslot`, then `$XDG_DATA_HOME/formslot`. An Android app process has no home folder of its own, so the Form apps set `HOME` to their private files folder when they start FormSlot, and the store lands in `<app files>/.formslot` (formskills uses `<app files>/formslot/.formslot`). It goes when the app's data is cleared or the app is removed. A host that wants another place passes `--data-dir`. Android has no password store a program can reach, so `formslot key set` keeps the Anthropic key in an encrypted file in the data folder that only the app can read, and says so. `pack --count remote` checks `api.anthropic.com` against the Mozilla root list built into FormSlot, because Android's own certificate store needs the Java runtime the app has and FormSlot does not.
 
 **In Termux.** Agents on an Android device (Claude Code, Codex, OpenCode, Grok Build) run in [Termux](https://termux.dev), and FormSlot runs there as on Linux. Each release from 0.21.0 has it built for 64-bit Arm, Android 14 or newer: download `formslot-v<version>-android-arm64.tar.gz` from the [releases page](https://github.com/nodemode-dev/formslot/releases/latest), then in the folder that holds it:
 

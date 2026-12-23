@@ -1,6 +1,6 @@
 # Agents and MCP
 
-Agents reach FormSlot three ways: the MCP server (stdio from `formslot mcp`, or HTTP at `/mcp` on the local service), Claude Code hooks, and the command line. All three answer from the same store. FormSlot has no terminal dock: it is a program agents call, not a window that hosts them.
+Agents reach FormSlot three ways: the MCP server (stdio from `formslot run mcp`, which `formslot mcp` also means, or HTTP at `/mcp` on the local service), Claude Code hooks, and the command line. All three answer from the same store. FormSlot has no terminal dock: it is a program agents call, not a window that hosts them.
 
 ## Layout
 
@@ -37,7 +37,7 @@ Agents reach FormSlot three ways: the MCP server (stdio from `formslot mcp`, or 
 | `slot_reindex` | Reindex a corpus | Writes FormSlot's own store only |
 | `slot_remember` | Propose a record | Writes FormSlot's own store only |
 
-The server speaks MCP revision 2026-07-28 and the handshakes of 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05. No tool waits for approval, because none writes outside FormSlot's store.
+The server speaks MCP revision 2026-07-28 and the handshakes of 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05. No tool waits for approval, because none writes outside FormSlot's store. `formslot run mcp --check` prints the version and the number of tools as one JSON line.
 
 ## The hooks (Claude Code only)
 

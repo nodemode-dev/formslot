@@ -30,6 +30,7 @@ pub mod mcp;
 pub mod memory;
 pub mod redact;
 pub mod related;
+pub mod sealed;
 pub mod search;
 pub mod select;
 pub mod setup;

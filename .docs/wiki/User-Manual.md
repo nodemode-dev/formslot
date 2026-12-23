@@ -1,6 +1,6 @@
 # User Manual
 
-This is the FormSlot user manual: how to use it, written for the person running it rather than for a developer. FormSlot keeps a small, private memory of your projects on your own computer (the code that already exists, where it lives, and the rules you have set) and tells your coding agent about it, so the agent reuses code instead of writing it again and leaves alone what you have declined. It has no window: you use it from a terminal, through Claude Code and other agent programs, and in Substrate's Slots panel. The plain-language guide in the repository is `docs/GUIDE.md`; these pages follow it and the program's own `formslot help` (v0.20.0).
+This is the FormSlot user manual: how to use it, written for the person running it rather than for a developer. FormSlot keeps a small, private memory of your projects on your own computer (the code that already exists, where it lives, and the rules you have set) and tells your coding agent about it, so the agent reuses code instead of writing it again and leaves alone what you have declined. It has no window: you use it from a terminal, through Claude Code and other agent programs, and in Substrate's Slots panel. The plain-language guide in the repository is `docs/GUIDE.md`; these pages follow it and the program's own `formslot help` (v0.22.0).
 
 ## What leaves your computer
 

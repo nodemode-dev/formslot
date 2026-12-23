@@ -2,6 +2,17 @@
 
 Versions are written `vX.Y.Z` with dots. Dates are US Eastern. Each section is written from `git log`; the reasons behind a change are in the `HASHOUT_LOG.md` beside the code. This file starts at 0.16.0; earlier versions are in the git history.
 
+## 0.22.0 · 2026-12-22
+
+One command for the MCP server in every Form app, and no key in plain text.
+
+### New
+- `formslot run mcp` starts the MCP server, the same words as in every other Form app. `formslot mcp` keeps working, so nothing you connected needs changing.
+- `formslot run mcp --check` prints one line with the version and the number of tools, and stops.
+
+### Changed
+- On a computer with no system password store, and on Android, the Anthropic key is now kept in an encrypted file instead of a plain one. A key saved by an earlier version is encrypted and its plain copy deleted the next time you run `formslot key status` or use the key. If you go back to an earlier version, save the key again.
+
 ## 0.21.0 · 2026-12-21
 
 FormSlot for Android is a download now, for the agents that run in Termux.
