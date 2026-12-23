@@ -1514,3 +1514,13 @@ On Android formslot is its own program started by a Form app (`libformslot.so`) 
 - logged: v0.20.0 · 2026-12-15
 
 Agents on an Android device run in Termux, an aarch64 Linux userland on Android's own C library, so formslot built there has `target_os = "android"`. `termux_prefix` is `$PREFIX` when the program is an Android build and `$PREFIX/bin` exists (Termux sets `PREFIX=/data/data/com.termux/files/usr`); a Form app's copy started from `nativeLibraryDir` has no `PREFIX` and is never taken for Termux. In Termux, setup places the program in `$PREFIX/bin`, which is already on PATH, so no shell startup file is edited, and the hints for git and ripgrep are `pkg install git` and `pkg install ripgrep`. Decided against `~/.local/bin` there: it would need a PATH line in a startup file whose choice depends on how Termux starts its shell, while `$PREFIX/bin` is where every Termux package puts its programs and needs no line at all. No service manager, file watcher or shell hook in formslot assumes a desktop: the service is started by formslot itself, and Claude Code's hooks call the program by its full path. Checked: the Android build compiles; not run inside Termux here (no device).
+
+### core/src/sealed.rs, core/src/keys.rs · the key is never kept in plain text
+
+- refers-to: core/src/sealed.rs :: get, set, remove, drop_key, write_private; core/src/keys.rs :: seal_plain, sealed_get, set, remove, status, get, file_left; core/src/setup.rs :: known_data_entry; cli/src/setup_cmd.rs :: keep_key
+- kind: rationale
+- logged: v0.22.0 · 2026-12-22
+
+Where no password store answered, `key set` wrote the Anthropic key as plain text in `anthropic.key`. The owner wants every Form app to keep keys the same way: the system store, else a sealed file, never plain. `sealed.rs` writes the family's format (`FSS1`, a 12-byte nonce, AES-256-GCM over a JSON map, additional data `form-secrets:formslot`) to `secrets.sealed`, with the 32-byte key in the user's config folder and never in the data folder. It uses `ring`, which rustls already compiles into the program, so no crate is added.
+
+A plain file from an earlier version is sealed the first time `key status` or a use sees it, and removed only after the sealed copy read back; if sealing fails the plain file stays, because losing the key is worse. That step does not touch the password store, so `status` still never asks it. The first use after a password store appears moves the sealed key there. When the last key is removed, or the data folder is deleted, the sealing key goes too. This protects a copied or backed-up data folder; another program of the same user can read both files.

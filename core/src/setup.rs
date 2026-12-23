@@ -697,8 +697,10 @@ fn known_data_entry(name: &str, is_dir: bool) -> bool {
             | "formslot.1.log"
             | "keys.json"
             | "keys.tmp"
+            | "secrets.tmp"
             | "agent_files.json"
     ) || name == PLACED_MARKER
+        || name == crate::sealed::FILE_NAME
         || name == format!("{}.key", crate::keys::ANTHROPIC)
         || name == format!("{}.tmp", crate::keys::ANTHROPIC)
         || name.starts_with("agent_files.json.formslot-")

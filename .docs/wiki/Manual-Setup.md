@@ -36,7 +36,7 @@ FormSlot has no preferences dialog; its settings are environment variables and o
 | `FORMSLOT_GITLEAKS_BIN`, `FORMSLOT_RG_BIN`, `FORMSLOT_CURL_BIN` | | Paths of optional programs |
 | `formslot install <repo> --mode warn` or `deny` | warn | Whether a reuse finding only warns or blocks the write |
 
-**The Anthropic key** for `pack --count remote`: `formslot key set` reads it from standard input and saves it in the system password store (in a file only you can read where there is none); `formslot key status` and `formslot key remove anthropic`.
+**The Anthropic key** for `pack --count remote`: `formslot key set` reads it from standard input and saves it in the system password store (in an encrypted file only you can read where there is none); `formslot key status` and `formslot key remove anthropic`.
 
 ## The service
 

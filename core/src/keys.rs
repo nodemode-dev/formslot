@@ -1,10 +1,9 @@
-use std::fs::{self, OpenOptions};
-use std::io::Write;
+use std::fs;
 use std::path::PathBuf;
 
 use serde_json::{Map, Value, json};
 
-use crate::{Result, config, redact};
+use crate::{Result, config, redact, sealed};
 
 const SERVICE: &str = "formslot";
 pub const ANTHROPIC: &str = "anthropic";
@@ -27,7 +26,7 @@ impl Place {
     pub fn words(self) -> &'static str {
         match self {
             Place::System => "the system password store",
-            Place::File => "a file only you can read",
+            Place::File => "an encrypted file only you can read",
         }
     }
 }
@@ -49,23 +48,8 @@ pub fn file_path(name: &str) -> PathBuf {
     config::data_dir_path().join(format!("{name}.key"))
 }
 
-fn write_private(path: &PathBuf, text: &str) -> Result<()> {
-    let _ = config::data_dir();
-    let temp = path.with_extension("tmp");
-    let _ = fs::remove_file(&temp);
-    let mut options = OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
-    let mut out = options.open(&temp).map_err(|e| format!("{} could not be written ({e})", temp.display()))?;
-    out.write_all(text.as_bytes())
-        .and_then(|()| out.sync_all())
-        .map_err(|e| format!("{} could not be written ({e})", temp.display()))?;
-    drop(out);
-    fs::rename(&temp, path).map_err(|e| format!("{} could not be replaced ({e})", path.display()))
+pub fn file_left(name: &str) -> bool {
+    sealed::path().is_file() || file_path(name).is_file()
 }
 
 fn index() -> Map<String, Value> {
@@ -79,7 +63,7 @@ fn index() -> Map<String, Value> {
 fn index_set(name: &str, place: Place, value: &str) -> Result<()> {
     let mut all = index();
     all.insert(name.to_string(), json!({ "where": place.id(), "last4": last4(value) }));
-    write_private(&index_path(), &Value::Object(all).to_string())
+    sealed::write_private(&index_path(), Value::Object(all).to_string().as_bytes())
 }
 
 fn index_drop(name: &str) -> Result<()> {
@@ -87,7 +71,7 @@ fn index_drop(name: &str) -> Result<()> {
     if all.remove(name).is_none() {
         return Ok(());
     }
-    write_private(&index_path(), &Value::Object(all).to_string())
+    sealed::write_private(&index_path(), Value::Object(all).to_string().as_bytes())
 }
 
 fn index_place(name: &str) -> Option<Place> {
@@ -134,6 +118,34 @@ fn file_get(name: &str) -> Option<String> {
     (!text.is_empty()).then(|| text.to_string())
 }
 
+/// Versions before 0.22.0 kept the key in plain text where there is no password store; the plain copy goes only once the sealed one reads back.
+fn seal_plain(name: &str) -> Result<()> {
+    let Some(value) = file_get(name) else {
+        return Ok(());
+    };
+    if sealed::get(name)?.is_none() {
+        sealed::set(name, &value)?;
+        index_set(name, Place::File, &value)?;
+    }
+    fs::remove_file(file_path(name)).map_err(|e| format!("{} could not be removed ({e})", file_path(name).display()))
+}
+
+fn sealed_get(name: &str) -> Result<Option<String>> {
+    let value = match sealed::get(name) {
+        Err(e) => return file_get(name).map(Some).ok_or(e),
+        Ok(None) => file_get(name),
+        Ok(found) => found,
+    };
+    if let Some(value) = &value
+        && store_set(name, value)
+        && index_set(name, Place::System, value).is_ok()
+    {
+        let _ = sealed::remove(name);
+        let _ = fs::remove_file(file_path(name));
+    }
+    Ok(value)
+}
+
 pub fn set(name: &str, value: &str) -> Result<Place> {
     let value = value.trim();
     if value.is_empty() {
@@ -145,23 +157,27 @@ pub fn set(name: &str, value: &str) -> Result<Place> {
     redact::remember(value);
     if store_set(name, value) {
         index_set(name, Place::System, value)?;
+        let _ = sealed::remove(name);
         let _ = fs::remove_file(file_path(name));
         return Ok(Place::System);
     }
-    write_private(&file_path(name), value)?;
+    sealed::set(name, value)?;
     index_set(name, Place::File, value)?;
+    let _ = fs::remove_file(file_path(name));
     Ok(Place::File)
 }
 
 pub fn remove(name: &str) -> Result<bool> {
     let listed = index().contains_key(name);
     let in_store = store_delete(name);
+    let in_seal = sealed::remove(name)?;
     let in_file = fs::remove_file(file_path(name)).is_ok();
     index_drop(name)?;
-    Ok(listed || in_store || in_file)
+    Ok(listed || in_store || in_seal || in_file)
 }
 
 pub fn status(name: &str, env: &str) -> Status {
+    let _ = seal_plain(name);
     let entry = index().get(name).cloned();
     let place = index_place(name);
     Status {
@@ -173,6 +189,7 @@ pub fn status(name: &str, env: &str) -> Status {
 }
 
 pub fn get(name: &str, env: &str) -> Result<String> {
+    let _ = seal_plain(name);
     let found = match index_place(name) {
         Some(Place::System) => {
             let (value, answered) = store_get(name);
@@ -182,7 +199,7 @@ pub fn get(name: &str, env: &str) -> Result<String> {
             value
         }
         Some(Place::File) => {
-            let value = file_get(name);
+            let value = sealed_get(name)?;
             if value.is_none() {
                 let _ = index_drop(name);
             }

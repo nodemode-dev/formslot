@@ -771,6 +771,7 @@ dependencies = [
  "keyring",
  "ort",
  "regex",
+ "ring",
  "rusqlite",
  "serde",
  "serde_json",
