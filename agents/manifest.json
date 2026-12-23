@@ -9,6 +9,13 @@
   "format": "form-agent-manifest",
   "mcp": {
     "approval_gated": [],
+    "launch": {
+      "args": [
+        "run",
+        "mcp"
+      ],
+      "binary": "formslot"
+    },
     "own_store": [
       "slot_reindex",
       "slot_remember"
