@@ -2,6 +2,14 @@
 
 Versions are written `vX.Y.Z` with dots. Dates are US Eastern. Each section is written from `git log`; the reasons behind a change are in the `HASHOUT_LOG.md` beside the code. This file starts at 0.16.0; earlier versions are in the git history.
 
+## 0.21.0 · 2026-12-21
+
+FormSlot for Android is a download now, for the agents that run in Termux.
+
+### New
+- Each release has `formslot-v<version>-android-arm64.tar.gz`: the command line program for Termux on 64-bit Arm, Android 14 or newer, with its plugin, notices and checksums. Unpack it and run `./formslot setup`; there is nothing to compile on the device.
+- `setup/build_release --android` makes that file, with the same NDK the Form apps use.
+
 ## 0.20.0 · 2026-12-15
 
 FormSlot runs on Android, as its own small program inside the Form apps that offer coding agents there, and in Termux.

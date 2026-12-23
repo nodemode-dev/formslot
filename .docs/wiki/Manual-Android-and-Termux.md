@@ -8,7 +8,13 @@ Some Form apps for Android (form.md, form.ext, formweb, formtxt, formskills and 
 
 ## In Termux
 
-If you run Claude Code, Codex, OpenCode or Grok Build in Termux, build FormSlot there:
+If you run Claude Code, Codex, OpenCode or Grok Build in Termux, download `formslot-v<version>-android-arm64.tar.gz` from the [releases page](https://github.com/nodemode-dev/formslot/releases/latest) (v0.21.0 and later; 64-bit Arm, Android 14 or newer), then:
+
+1. `pkg install git ripgrep`
+2. `tar xzf formslot-*-android-arm64.tar.gz`, then `cd formslot-v*-android-arm64`
+3. `./formslot setup`, which puts `formslot` on Termux's PATH
+
+Or build it there:
 
 1. `pkg install git rust clang`
 2. `git clone https://github.com/nodemode-dev/formslot`, then `cd formslot`

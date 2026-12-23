@@ -97,13 +97,18 @@ jobs:
           bin=target/aarch64-linux-android/release/formslot-cli
           file "$bin" | tee /dev/stderr | grep -q 'ARM aarch64'
           "$NDK_BIN/llvm-readelf" -l "$bin" | grep -q '/system/bin/linker64'
-          version="$(sed -n 's/^version *= *"\(.*\)"/\1/p' Cargo.toml | head -1)"
-          mkdir -p dist
-          cp "$bin" "dist/formslot-v$version-android-arm64"
+      - name: The release script formcompiler runs for Android
+        run: setup/build_release --android
+      - name: The Android archive carries the program and its checksums
+        run: |
+          archive="$(ls dist/formslot-v*-android-arm64.tar.gz)"
+          tar -tzf "$archive" | grep -q '/formslot$'
+          tar -tzf "$archive" | grep -q '/SHA256SUMS$'
+          tar -tzf "$archive" | grep -q '/THIRD-PARTY-NOTICES.txt$'
       - uses: actions/upload-artifact@v4
         with:
           name: formslot-android-arm64
-          path: dist/formslot-v*-android-arm64
+          path: dist/formslot-v*-android-arm64.tar.gz
           if-no-files-found: error
 
   release-windows:
