@@ -1,6 +1,6 @@
 use std::sync::{Mutex, OnceLock};
 
-use regex::Regex;
+use regex::{Captures, Regex};
 use serde_json::Value;
 
 pub const MARK: &str = "[redacted by formslot]";
@@ -56,18 +56,38 @@ pub fn text(input: &str) -> (String, usize) {
         }
     }
     for (i, shape) in shapes().iter().enumerate() {
-        let n = shape.find_iter(&out).count();
+        let mut n = shape.find_iter(&out).count();
         if n == 0 {
             continue;
         }
-        found += n;
-        out = if i >= SHAPES.len() - 2 {
+        out = if i == SHAPES.len() - 1 {
+            shape
+                .replace_all(&out, |hit: &Captures| {
+                    if is_call(&out, hit) {
+                        n -= 1;
+                        hit[0].to_string()
+                    } else {
+                        format!("{}{}{MARK}", &hit[1], &hit[2])
+                    }
+                })
+                .into_owned()
+        } else if i == SHAPES.len() - 2 {
             shape.replace_all(&out, format!("${{1}}${{2}}{MARK}${{3}}")).into_owned()
         } else {
             shape.replace_all(&out, MARK).into_owned()
         };
+        found += n;
     }
     (out, found)
+}
+
+// Loosening this lets literal secrets through: unquoted, assigned, letters only and called.
+fn is_call(input: &str, hit: &Captures) -> bool {
+    let (Some(all), Some(separator)) = (hit.get(0), hit.get(2)) else { return false };
+    let separator_ok = separator.as_str().contains(['=', ':']) && !separator.as_str().contains(['"', '\'']);
+    separator_ok
+        && input[separator.end()..all.end()].chars().all(|c| c.is_ascii_alphabetic() || c == '_' || c == '.')
+        && input[all.end()..].starts_with('(')
 }
 
 pub fn value(v: &mut Value) -> usize {
