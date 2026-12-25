@@ -11,7 +11,10 @@ bin="$target/release/formslot-cli"
 if command -v cargo >/dev/null; then
   if [ ! -x "$bin" ] || [ -n "$(cd "$here" && find cli core Cargo.toml Cargo.lock -newer "$bin" \( -name '*.rs' -o -name '*.sql' -o -name '*.toml' -o -name '*.lock' \) 2>/dev/null | head -1)" ]; then
     [ -x "$bin" ] || echo "First run: building formslot. This takes a few minutes and only happens once." >&2
-    (cd "$here" && cargo build -q --release --locked -p formslot-cli) >&2
+    if ! (cd "$here" && cargo build -q --release --locked -p formslot-cli) >&2; then
+      [ -x "$bin" ] || exit 1
+      echo "The build failed, so this runs the formslot that was built before." >&2
+    fi
   fi
 elif [ ! -x "$bin" ]; then
   echo "Rust is required: https://rustup.rs. Then run ./formslot_oc_install" >&2
