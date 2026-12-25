@@ -74,7 +74,11 @@ impl Store {
             if current >= target {
                 continue;
             }
-            let tx = self.conn.transaction().map_err(sql_err)?;
+            let tx = self.conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).map_err(sql_err)?;
+            let applied: i64 = tx.query_row("PRAGMA user_version", [], |r| r.get(0)).map_err(sql_err)?;
+            if applied >= target {
+                continue;
+            }
             tx.execute_batch(sql).map_err(sql_err)?;
             tx.execute_batch(&format!("PRAGMA user_version = {target};")).map_err(sql_err)?;
             tx.commit().map_err(sql_err)?;
