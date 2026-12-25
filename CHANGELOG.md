@@ -2,6 +2,25 @@
 
 Versions are written `vX.Y.Z` with dots. Dates are US Eastern. Each section is written from `git log`; the reasons behind a change are in the `HASHOUT_LOG.md` beside the code. This file starts at 0.16.0; earlier versions are in the git history.
 
+## 0.22.1 · 2026-12-25
+
+FormSlot commands wait for each other, and agents get code as it stands in the file more often.
+
+### Changed
+- Only one FormSlot process indexes at a time. `formslot add`, `reindex` and `setup` say that they wait for the other one, for 30 minutes at most, and then do their work. The service and the `slot_reindex` tool wait 30 seconds and then say that another FormSlot process is indexing.
+- `formslot setup --remove` also removes the skills and the scout agent of an earlier FormSlot from a project that was moved. A file you changed stays, whatever you changed in it.
+
+### Fixed
+- A second FormSlot command no longer stops with "database is locked" while a large project is being indexed.
+- The reindex that runs after Claude Code writes a file now waits for its turn, and a failure is written to `formslot.log`. Before, it could fail without a word and leave the index behind.
+- Two FormSlot commands started at the same moment after an install or an upgrade both work. Before, one could stop with "table already exists".
+- After you move a project or start with a new data folder, `formslot install` updates its own skills and scout agent again. Before, it said you had changed them by hand and never updated them.
+- `formslot install` leaves a skill or agent file alone when it is saved in an encoding other than UTF-8. Before, it wrote its own text over it.
+- A function call after a name such as `secret_key`, and a long CSS class that starts with `sk-`, reach your agent as written where the code shows what they are. Before, they were replaced by `[redacted by formslot]`.
+- In a source checkout, a failed build no longer stops a FormSlot that was built before: the launcher says so and runs that one. On Windows, `formslot.bat` builds only when a source file is newer, not on every command.
+- `formslot eval --arm model` no longer sends a stop signal to a process group that has already ended.
+- The README, the guide and `formslot help` say that `formslot install` creates `slots.lock.json`, and the contributing guide names the sealed key file.
+
 ## 0.22.0 · 2026-12-22
 
 One command for the MCP server in every Form app, and no key in plain text.

@@ -35,7 +35,7 @@ JSON responses only, no SSE stream: every formslot call is request and response,
 - kind: rationale
 - logged: v0.9.0 · 2026-10-30
 
-In-process, not "start the daemon and forward". The plan (S8) modelled the launcher on formvis `setup/mcp_stdio.py`, which forwards. Here every tool is a read of the SQLite store (WAL, 5 s busy timeout) except `slot_reindex`, which takes the same in-process lock as the service; so a stdio server needs no token, no discovery file, no port and leaves no daemon behind when the agent exits (a daemon started by an MCP launch would outlive the session and keep a port open). Cost: two processes may write the store at once if a daemon is also running and both reindex; SQLite serialises them and the second waits up to 5 s. Stdout carries only JSON-RPC lines; the only diagnostic is one stderr line from the CLI at start. Nothing in `core` prints to stdout.
+In-process, not "start the daemon and forward". The plan (S8) modelled the launcher on formvis `setup/mcp_stdio.py`, which forwards. Here every tool is a read of the SQLite store (WAL, 5 s busy timeout) except `slot_reindex`, which takes the same locks as the service, and since v0.17.0 `slot_remember`, which stores one proposal; so a stdio server needs no token, no discovery file, no port and leaves no daemon behind when the agent exits (a daemon started by an MCP launch would outlive the session and keep a port open). Cost: two processes may want to write the store at once if a daemon is also running. Since v0.22.1 only one process indexes at a time, held by `index.lock` in the data folder: a second `slot_reindex` waits 30 s for it and then says that another formslot process is indexing, and a `slot_remember` meanwhile says the same after SQLite's own 5 s. Stdout carries only JSON-RPC lines; the only diagnostic is one stderr line from the CLI at start. Nothing in `core` prints to stdout.
 
 ### core/src/mcp/page.rs · text_result
 
@@ -99,7 +99,7 @@ Accepts `path#qualified` and the stable unit id `formslot <repo> <path>#<qualifi
 - kind: warning-context
 - logged: v0.9.0 · 2026-10-30
 
-The only write tool. `ref` is checked before it reaches git (no leading `-`, no whitespace or control characters, 200 characters at most) so a model-supplied value cannot become a git option. It takes `api::INDEXING`, the lock `POST /api/corpus/<id>/reindex` uses, so a reindex through MCP and one through HTTP in the same process never overlap. It does not run `slot refresh`; the result says so.
+The only write tool. `ref` is checked before it reaches git (no leading `-`, no whitespace or control characters, 200 characters at most) so a model-supplied value cannot become a git option. It takes `api::INDEXING`, the lock `POST /api/corpus/<id>/reindex` uses, so a reindex through MCP and one through HTTP in the same process never overlap. Since v0.22.1 it then takes `index.lock` (`discovery::index_turn`), which keeps out every other process as well; `api::INDEXING` stays in front of it so that requests of one process queue in turn. It does not run `slot refresh`; the result says so.
 
 ### core/src/mcp/tools.rs · owner_records
 
