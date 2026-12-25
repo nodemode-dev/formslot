@@ -10,6 +10,7 @@ pub struct Part {
     pub path: &'static str,
     pub text: &'static str,
     pub what: &'static str,
+    pub released: &'static [&'static str],
 }
 
 pub const PARTS: [Part; 3] = [
@@ -17,16 +18,25 @@ pub const PARTS: [Part; 3] = [
         path: ".claude/skills/formslot-lookup/SKILL.md",
         text: include_str!("../../plugin/formslot/skills/formslot-lookup/SKILL.md"),
         what: "the formslot-lookup skill",
+        released: &[
+            "00663ea9225010cfee70ec1557b61ef073d2bc45f4ba28948d7d1dafce6cae1e",
+            "293227a3a55e9dbff466851bfad9bdbce358be9a63139f7dad3ac4587640e561",
+        ],
     },
     Part {
         path: ".claude/skills/formslot-curation/SKILL.md",
         text: include_str!("../../plugin/formslot/skills/formslot-curation/SKILL.md"),
         what: "the formslot-curation skill",
+        released: &["fa7ec54cec563af4251b431ba927879eb96c47d7c9829597b26a8d7d2e9adebb"],
     },
     Part {
         path: ".claude/agents/formslot-scout.md",
         text: include_str!("../../plugin/formslot/agents/formslot-scout.md"),
         what: "the formslot-scout agent",
+        released: &[
+            "875438c4e7be61fd12e7612c65d5a93b39fb2a15365fc6ba8ea0ce532479eaa2",
+            "4e20d7bae986c29d4244e1f04cc57f24504dad6a7a188e33e69df746e34b277a",
+        ],
     },
 ];
 
@@ -106,7 +116,7 @@ pub fn state(repo: &Path, part: &Part) -> State {
     let hash = sha(&found);
     if hash == sha(part.text) {
         State::Current
-    } else if recorded(repo, part).is_some_and(|written| written == hash) {
+    } else if part.released.contains(&hash.as_str()) || recorded(repo, part).is_some_and(|written| written == hash) {
         State::Older
     } else {
         State::Changed
@@ -131,8 +141,12 @@ pub fn install(repo: &Path, dry_run: bool, lines: &mut Vec<String>) -> crate::Re
                 continue;
             }
             State::Changed => {
+                let why = match recorded(repo, part) {
+                    Some(_) => "was changed by hand",
+                    None => "is not a text formslot knows and is not recorded in this data folder",
+                };
                 lines.push(format!(
-                    "{}: {} was changed by hand, left as it is; delete the file and run install again to get this version's",
+                    "{}: {} {why}, left as it is; delete the file and run install again to get this version's",
                     path.display(),
                     part.what
                 ));
