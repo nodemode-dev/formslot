@@ -692,6 +692,7 @@ fn known_data_entry(name: &str, is_dir: bool) -> bool {
             | "service.json"
             | "service.json.tmp"
             | "service.lock"
+            | "index.lock"
             | "declines.json"
             | "formslot.log"
             | "formslot.1.log"

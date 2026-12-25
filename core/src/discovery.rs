@@ -2,7 +2,7 @@ use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
@@ -67,6 +67,47 @@ pub fn acquire_lock() -> Result<Option<File>> {
         Err(TryLockError::WouldBlock) => Ok(None),
         Err(TryLockError::Error(e)) => Err(format!("the lock file {} could not be locked ({e})", path.display())),
     }
+}
+
+pub const INDEX_BUSY: &str = "another formslot process is indexing; try again when it has finished";
+
+pub struct IndexTurn {
+    _lock: Option<File>,
+}
+
+pub fn index_lock_path() -> PathBuf {
+    config::data_dir().join("index.lock")
+}
+
+// Some systems cannot lock a file: refusing the turn there would stop all indexing.
+fn try_index_turn() -> Option<IndexTurn> {
+    let Ok(file) = private_options().read(true).truncate(false).open(index_lock_path()) else {
+        return Some(IndexTurn { _lock: None });
+    };
+    match file.try_lock() {
+        Ok(()) => Some(IndexTurn { _lock: Some(file) }),
+        Err(TryLockError::WouldBlock) => None,
+        Err(TryLockError::Error(_)) => Some(IndexTurn { _lock: None }),
+    }
+}
+
+pub fn index_running() -> bool {
+    try_index_turn().is_none()
+}
+
+pub fn index_turn(wait: Duration, waiting: impl FnOnce()) -> Result<IndexTurn> {
+    if let Some(turn) = try_index_turn() {
+        return Ok(turn);
+    }
+    waiting();
+    let until = Instant::now() + wait;
+    while Instant::now() < until {
+        std::thread::sleep(Duration::from_millis(200));
+        if let Some(turn) = try_index_turn() {
+            return Ok(turn);
+        }
+    }
+    Err(INDEX_BUSY.to_string())
 }
 
 pub fn write(info: &ServiceInfo) -> Result<()> {

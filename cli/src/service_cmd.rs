@@ -349,11 +349,12 @@ fn mode_of(path: &Path) -> Option<u32> {
 fn modes(report: &mut Report, dir: &Path) {
     #[cfg(unix)]
     {
-        let expect: [(PathBuf, u32); 7] = [
+        let expect: [(PathBuf, u32); 8] = [
             (dir.join("bin"), 0o700),
             (dir.to_path_buf(), 0o700),
             (dir.join("service.json"), 0o600),
             (dir.join("service.lock"), 0o600),
+            (dir.join("index.lock"), 0o600),
             (dir.join("corpus.sqlite"), 0o600),
             (dir.join("formslot.log"), 0o600),
             (dir.join("dense"), 0o700),

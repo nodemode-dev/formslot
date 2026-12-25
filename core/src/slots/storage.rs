@@ -27,7 +27,7 @@ pub struct Event {
 }
 
 fn sql(e: rusqlite::Error) -> String {
-    format!("slots: {e}")
+    crate::store::describe("slots", e)
 }
 
 const COLUMNS: &str = "id, status, version, manifest, content_hash, updated_at";

@@ -3,6 +3,8 @@ use std::time::Duration;
 
 use rusqlite::Connection;
 
+use crate::discovery;
+
 const MIGRATIONS: &[&str] = &[
     include_str!("migrations/001_corpus.sql"),
     include_str!("migrations/002_symbols.sql"),
@@ -22,8 +24,15 @@ pub struct Store {
     conn: Connection,
 }
 
+pub fn describe(area: &str, e: rusqlite::Error) -> String {
+    if e.sqlite_error_code() == Some(rusqlite::ErrorCode::DatabaseBusy) && discovery::index_running() {
+        return format!("{area}: {}", discovery::INDEX_BUSY);
+    }
+    format!("{area}: {e}")
+}
+
 fn sql_err(e: rusqlite::Error) -> String {
-    format!("store: {e}")
+    describe("store", e)
 }
 
 fn prepare_file(path: &Path) -> Result<(), String> {

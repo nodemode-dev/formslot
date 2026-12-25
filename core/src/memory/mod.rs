@@ -17,7 +17,7 @@ pub const KINDS: [&str; 6] = ["rule", "decision", "how-to", "declined", "hashout
 pub const STATUSES: [&str; 4] = ["active", "stale", "superseded", "proposed"];
 
 pub fn sql(e: rusqlite::Error) -> String {
-    format!("memory: {e}")
+    crate::store::describe("memory", e)
 }
 
 fn hex(bytes: &[u8]) -> String {

@@ -6,12 +6,13 @@ use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
+use crate::discovery::IndexTurn;
 use crate::facts;
 use crate::git::{BlobReader, Entry, Repo};
 use crate::hygiene;
 use crate::licence;
 use crate::select::{self, Role};
-use crate::store::Store;
+use crate::store::{Store, describe};
 
 const MAX_READ: u64 = 32 * 1024 * 1024;
 const SUBMODULE_MODE: &str = "160000";
@@ -93,7 +94,7 @@ struct Counters {
 }
 
 fn sql(e: rusqlite::Error) -> String {
-    format!("corpus: {e}")
+    describe("corpus", e)
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -157,11 +158,17 @@ fn name_taken(conn: &Connection, name: &str) -> crate::Result<bool> {
     Ok(hit.is_some())
 }
 
-pub fn add(store: &mut Store, path: &Path, rev: &str) -> crate::Result<(Corpus, IndexRun)> {
-    add_named(store, path, rev, None)
+pub fn add(store: &mut Store, turn: &IndexTurn, path: &Path, rev: &str) -> crate::Result<(Corpus, IndexRun)> {
+    add_named(store, turn, path, rev, None)
 }
 
-pub fn add_named(store: &mut Store, path: &Path, rev: &str, explicit: Option<&str>) -> crate::Result<(Corpus, IndexRun)> {
+pub fn add_named(
+    store: &mut Store,
+    _turn: &IndexTurn,
+    path: &Path,
+    rev: &str,
+    explicit: Option<&str>,
+) -> crate::Result<(Corpus, IndexRun)> {
     let repo = Repo::open(path)?;
     let top = repo.toplevel().to_string_lossy().to_string();
     let existing = find_by_path(store.conn(), &top)?;
@@ -320,7 +327,7 @@ pub fn relocate(store: &mut Store, name: &str, path: &Path) -> crate::Result<Cor
     find(store.conn(), name)
 }
 
-pub fn reindex(store: &mut Store, name: &str, rev: &str) -> crate::Result<(Corpus, IndexRun)> {
+pub fn reindex(store: &mut Store, _turn: &IndexTurn, name: &str, rev: &str) -> crate::Result<(Corpus, IndexRun)> {
     let existing = find(store.conn(), name)?;
     let repo = Repo::open(Path::new(&existing.path))?;
     let key = existing.name.clone();
@@ -640,7 +647,10 @@ fn index(store: &mut Store, repo: &Repo, name: &str, existing: Option<Corpus>, r
     let top = repo.toplevel().to_string_lossy().to_string();
     let listing = repo.ls_tree(&commit)?;
     let ctx = select::Context::from_paths(listing.iter().map(|e| e.path.as_str()));
-    let tx = store.conn_mut().transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).map_err(sql)?;
+    let tx = store
+        .conn_mut()
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(|e| format!("corpus: {e}"))?;
     let prior_head = match &existing {
         Some(c) => tx
             .query_row("SELECT head, object_format FROM corpus WHERE id = ?1", params![c.id], |row| {

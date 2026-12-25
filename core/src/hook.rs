@@ -1,4 +1,5 @@
 use std::collections::HashSet;
+use std::fs::{File, TryLockError};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::sync::mpsc;
@@ -462,6 +463,18 @@ fn post_tool(target: &Target, value: &Value, session: &str) {
     }
 }
 
+fn queue_file(name: &str) -> Option<File> {
+    let sum = <sha2::Sha256 as sha2::Digest>::digest(name.as_bytes());
+    let id: String = sum.iter().take(8).map(|b| format!("{b:02x}")).collect();
+    let path = state_dir().join(format!("reindex-{id}.queued"));
+    std::fs::OpenOptions::new().write(true).create(true).truncate(false).open(path).ok()
+}
+
+// Release this only before HEAD is read: until then the hook starts no reindex, trusting this one to see its write.
+pub fn queue_reindex(name: &str) -> Option<File> {
+    queue_file(name).filter(|f| f.try_lock().is_ok())
+}
+
 fn spawn_reindex(name: &str) {
     let dir = state_dir();
     let _ = std::fs::create_dir_all(&dir);
@@ -474,6 +487,9 @@ fn spawn_reindex(name: &str) {
         return;
     }
     let _ = std::fs::remove_file(dir.join(format!("reindex-{}-{}.stamp", safe(name), window.saturating_sub(1))));
+    if queue_file(name).is_some_and(|f| matches!(f.try_lock(), Err(TryLockError::WouldBlock))) {
+        return;
+    }
     let Ok(exe) = std::env::current_exe() else { return };
     let mut cmd = Command::new(exe);
     cmd.arg("reindex").arg(name).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());

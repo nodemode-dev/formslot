@@ -29,7 +29,7 @@ pub struct CorpusStatus {
 }
 
 fn sql(e: rusqlite::Error) -> String {
-    format!("dense: {e}")
+    crate::store::describe("dense", e)
 }
 
 fn cut(text: &str, cap: usize) -> &str {

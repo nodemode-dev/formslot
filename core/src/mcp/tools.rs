@@ -765,9 +765,10 @@ pub fn reindex(args: &Value) -> Result<Value, String> {
     if rev.starts_with('-') || rev.len() > 200 || rev.chars().any(|c| c.is_whitespace() || c.is_control()) {
         return Err("ref must be a commit, branch or tag name such as HEAD".to_string());
     }
-    let _turn = api::INDEXING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let _queue = api::INDEXING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     let mut store = open()?;
-    let (found, run) = corpus::reindex(&mut store, &name, &rev).map_err(|e| format!("{e}; slot_status lists the corpora"))?;
+    let turn = discovery::index_turn(api::INDEX_WAIT, || ())?;
+    let (found, run) = corpus::reindex(&mut store, &turn, &name, &rev).map_err(|e| format!("{e}; slot_status lists the corpora"))?;
     let text = format!(
         "Reindexed {} at {}: {} listed, {} read, {} reused, {} skipped, {} secret findings withheld, {} ms. Slot copies stay as they were until `formslot slot refresh` runs.",
         found.name, run.to, run.listed, run.read, run.reused, run.skipped, run.secrets, run.millis
