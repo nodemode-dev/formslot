@@ -12,7 +12,7 @@ How changes to FormSlot are made, checked and merged. The branch model is in `.d
 - **No emoji anywhere, no em dash in markdown.** CI checks both.
 - **Licences.** Every new dependency, binary, model or data file gets a row in `NOTICE.md` first; FormSlot is GPL-3.0-only.
 - **Tests.** No new tests until the owner asks; `cargo test` runs the existing ones.
-- **Versions with dots**, and commits by `nodemode-ai <mackin@nodemode.ai>` with no trailers.
+- **Versions with dots**, and commits with no trailers. nodemode-ai's own work is committed as `nodemode-ai <mackin@nodemode.ai>`; a contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email, and nobody else's commits are re-authored, re-signed, squashed or rebased.
 
 ## Pull requests
 

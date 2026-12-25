@@ -4,7 +4,7 @@
   "id": "rule.family-laws",
   "title": "Family laws",
   "summary": "Rules every form app obeys: SEDO edits, zero DOM flash, tokens and one z scale, no emoji or em dash, patent declines, one cloud provider (fal), no sparkle icon, commit identity, licence rules. Some are enforced by counts --check.",
-  "description": "Source of truth is three documents: `CLAUDE.md` (repo notes, patent declines, trademark and licence rules, one cloud provider, sparkle ban, commit identity), the harness `SKILL.md` section \"Laws for every change\" (12 numbered laws) and `NOTICE.md` (every shipped dependency with its licence; a new one needs a row). Declined and not to return: Content-Aware Scale by seam carving and its skin-tone protection; Poisson blending after the adaptive Content-Aware Fill; a live fill of the vacated area during the Content-Aware Move drag; limiting Selection-Aware Fill sampling by a stored mask; a face mesh in Liquify; image or model providers other than fal; the three-star sparkle icon. Items 10 to 12 are checked by `script.counts-check`; the rest are by review. Commit identity is nodemode-ai with no attribution trailers.",
+  "description": "Source of truth is three documents: `CLAUDE.md` (repo notes, patent declines, trademark and licence rules, one cloud provider, sparkle ban, commit identity), the harness `SKILL.md` section \"Laws for every change\" (12 numbered laws) and `NOTICE.md` (every shipped dependency with its licence; a new one needs a row). Declined and not to return: Content-Aware Scale by seam carving and its skin-tone protection; Poisson blending after the adaptive Content-Aware Fill; a live fill of the vacated area during the Content-Aware Move drag; limiting Selection-Aware Fill sampling by a stored mask; a face mesh in Liquify; image or model providers other than fal; the three-star sparkle icon. Items 10 to 12 are checked by `script.counts-check`; the rest are by review. Commit identity is nodemode-ai for nodemode-ai's own work and a contributor's own for theirs, with no attribution trailers.",
   "kind": "pattern",
   "layer": "shared",
   "tags": [
@@ -95,7 +95,7 @@
     },
     {
       "id": "commit-identity",
-      "text": "Every commit has one author and committer, nodemode-ai, and no attribution trailer.",
+      "text": "nodemode-ai's own commits have one author and committer, nodemode-ai; a contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email, and nobody else's commits are re-authored, re-signed, squashed or rebased. No attribution trailer.",
       "severity": "must"
     },
     {
