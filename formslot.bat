@@ -11,10 +11,22 @@ popd
 set "BIN=%TARGET%\release\formslot-cli.exe"
 
 where cargo >nul 2>nul || goto nocargo
-if not exist "%BIN%" echo First run: building formslot. This takes a few minutes and only happens once. 1>&2
+if exist "%BIN%" goto check
+echo First run: building formslot. This takes a few minutes and only happens once. 1>&2
+goto build
+
+:check
+powershell -NoProfile -Command "$ErrorActionPreference = 'Stop'; Set-Location -LiteralPath $env:HERE; $built = (Get-Item -LiteralPath $env:BIN).LastWriteTimeUtc; $files = @(Get-ChildItem -LiteralPath cli, core, data, plugin -Recurse -File) + @(Get-Item -LiteralPath Cargo.toml, Cargo.lock); if ($files | Where-Object { $_.Name -ne 'HASHOUT_LOG.md' -and $_.LastWriteTimeUtc -gt $built }) { exit 1 }" <nul >nul 2>nul
+if not errorlevel 1 goto run
+
+:build
 pushd "%HERE%"
-cargo build -q --release --locked -p formslot-cli 1>&2 || (popd & exit /b 1)
+cargo build -q --release --locked -p formslot-cli 1>&2
+set "FAILED=%errorlevel%"
 popd
+if "%FAILED%"=="0" goto run
+if not exist "%BIN%" exit /b 1
+echo The build failed, so this runs the formslot that was built before. 1>&2
 goto run
 
 :nocargo
