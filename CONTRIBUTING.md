@@ -41,7 +41,7 @@ The workflows also build the Windows release with `setup\build_release.bat`, ref
 - Keep each pull request to one change, and say in it what you ran and on which system.
 - Write commit subjects in Conventional Commits, saying what now happens: `feat(slots): ...`, `fix(mcp): ...`, `docs: ...`. Leave the version alone; a maintainer bumps it when releasing.
 - An MCP tool added, removed or renamed needs `./formslot agents sync` and the tool count checked everywhere it is written.
-- The service listens on `127.0.0.1` only and checks the access token, the Host and the Origin on every request. A secret lives in the system password store and never reaches another file, the log or an error.
+- The service listens on `127.0.0.1` only and checks the access token, the Host and the Origin on every request. A secret lives in the system password store; where there is none it is sealed with AES-256-GCM into `secrets.sealed` in the data folder, with its key in a separate per-user folder. It never reaches the log, an error or any other file.
 - formslot never edits another repository's source; it writes only its own files and settings entries into a repository, and only when asked.
 - Every new dependency, binary, model or data file gets a row in [`NOTICE.md`](NOTICE.md) before it is used.
 
