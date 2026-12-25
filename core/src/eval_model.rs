@@ -349,7 +349,11 @@ fn call(bin: &Path, cwd: &Path, input: &str, model: Option<&str>, budget: f64) -
     loop {
         match child.try_wait() {
             Ok(Some(_)) => {
-                kill_group(pid);
+                std::thread::sleep(Duration::from_millis(100));
+                // The leader is reaped: its group id is only still ours while something holds a pipe.
+                if !(out_thread.is_finished() && err_thread.is_finished()) {
+                    kill_group(pid);
+                }
                 break;
             }
             Ok(None) => {
