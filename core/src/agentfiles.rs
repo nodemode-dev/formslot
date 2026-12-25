@@ -110,8 +110,10 @@ fn no_links(repo: &Path, part: &Part) -> crate::Result<()> {
 }
 
 pub fn state(repo: &Path, part: &Part) -> State {
-    let Ok(found) = std::fs::read_to_string(target(repo, part)) else {
-        return State::Missing;
+    let found = match std::fs::read_to_string(target(repo, part)) {
+        Ok(found) => found,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return State::Missing,
+        Err(_) => return State::Changed,
     };
     let hash = sha(&found);
     if hash == sha(part.text) {
@@ -120,6 +122,13 @@ pub fn state(repo: &Path, part: &Part) -> State {
         State::Older
     } else {
         State::Changed
+    }
+}
+
+pub fn why_changed(repo: &Path, part: &Part) -> &'static str {
+    match recorded(repo, part) {
+        Some(_) => "was changed by hand",
+        None => "is not a text formslot knows and is not recorded in this data folder",
     }
 }
 
@@ -141,14 +150,11 @@ pub fn install(repo: &Path, dry_run: bool, lines: &mut Vec<String>) -> crate::Re
                 continue;
             }
             State::Changed => {
-                let why = match recorded(repo, part) {
-                    Some(_) => "was changed by hand",
-                    None => "is not a text formslot knows and is not recorded in this data folder",
-                };
                 lines.push(format!(
-                    "{}: {} {why}, left as it is; delete the file and run install again to get this version's",
+                    "{}: {} {}, left as it is; delete the file and run install again to get this version's",
                     path.display(),
-                    part.what
+                    part.what,
+                    why_changed(repo, part)
                 ));
                 continue;
             }
@@ -172,7 +178,7 @@ pub fn remove(repo: &Path, dry_run: bool, lines: &mut Vec<String>) -> crate::Res
         let path = target(repo, part);
         match state(repo, part) {
             State::Missing => {}
-            State::Changed => lines.push(format!("{}: {} was changed by hand, left in place", path.display(), part.what)),
+            State::Changed => lines.push(format!("{}: {} {}, left in place", path.display(), part.what, why_changed(repo, part))),
             State::Current | State::Older => {
                 if dry_run {
                     lines.push(format!("{}: {} would be removed", path.display(), part.what));

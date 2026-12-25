@@ -562,7 +562,7 @@ pub fn doctor(args: &[String]) -> ExitCode {
                 ),
                 agentfiles::State::Changed => report.line(
                     "repo agent files",
-                    &format!("{} at {} was changed by hand and is left alone", part.what, place.display()),
+                    &format!("{} at {} {} and is left alone", part.what, place.display(), agentfiles::why_changed(&repo, part)),
                 ),
                 agentfiles::State::Missing => report.warn(
                     "repo agent files",
