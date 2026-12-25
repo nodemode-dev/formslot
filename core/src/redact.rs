@@ -93,22 +93,45 @@ pub fn text(input: &str) -> (String, usize) {
     (out, found)
 }
 
-// Loosening this lets literal secrets through: unquoted, assigned, a name made of joined words, and called.
+// A passphrase can read just like a call, so a call needs proof of code beside it. Loosening this shows literal secrets.
 fn is_call(input: &str, hit: &Captures) -> bool {
     let (Some(all), Some(separator)) = (hit.get(0), hit.get(2)) else { return false };
     let separator_ok = separator.as_str().contains(['=', ':']) && !separator.as_str().contains(['"', '\'']);
     let name = &input[separator.end()..all.end()];
     let camel = name.starts_with(|c: char| c.is_ascii_lowercase()) && name.contains(|c: char| c.is_ascii_uppercase());
+    let arguments = &input[all.end()..];
     separator_ok
         && name.chars().all(|c| c.is_ascii_alphabetic() || c == '_' || c == '.')
         && (camel || name.contains(['_', '.']))
-        && input[all.end()..].starts_with('(')
+        && arguments.starts_with('(')
+        && (is_declared(&input[..all.start()], &hit[1]) || quoted_argument().is_match(arguments))
+}
+
+fn is_declared(before: &str, key: &str) -> bool {
+    let words: &[&str] = match key.chars().next() {
+        Some('.') => &["self", "this"],
+        Some(' ' | '\t') => &["let", "let mut", "const", "var", "val"],
+        _ => return false,
+    };
+    words.iter().any(|word| before.strip_suffix(word).is_some_and(starts_a_word))
+}
+
+fn quoted_argument() -> &'static Regex {
+    static BUILT: OnceLock<Regex> = OnceLock::new();
+    BUILT.get_or_init(|| {
+        Regex::new(r#"^\(\\?["'`][A-Za-z0-9_#.\[][A-Za-z0-9_#.\[\]:/= \-]*\\?["'`][),]"#).expect("the argument shape compiles")
+    })
+}
+
+// The text can be JSON already, where a line break is the two characters `\n`.
+fn starts_a_word(before: &str) -> bool {
+    before.is_empty() || before.ends_with(|c: char| c.is_whitespace() || c == '"') || before.ends_with("\\n") || before.ends_with("\\t")
 }
 
 // Loosening this lets a key chosen as plain words through: only `.sk-words {` can be nothing but a class.
 fn is_css_class(input: &str, hit: &Captures) -> bool {
     let Some(all) = hit.get(0) else { return false };
-    input[..all.start()].ends_with('.')
+    input[..all.start()].strip_suffix('.').is_some_and(starts_a_word)
         && all.as_str().chars().all(|c| c.is_ascii_lowercase() || c == '-')
         && input[all.end()..].trim_start_matches([' ', '\t']).starts_with('{')
 }
