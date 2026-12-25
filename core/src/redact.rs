@@ -5,6 +5,7 @@ use serde_json::Value;
 
 pub const MARK: &str = "[redacted by formslot]";
 const SHORTEST_KNOWN: usize = 8;
+const CHOSEN_KEY: usize = 4;
 
 static KNOWN: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
@@ -71,6 +72,17 @@ pub fn text(input: &str) -> (String, usize) {
                     }
                 })
                 .into_owned()
+        } else if i == CHOSEN_KEY {
+            shape
+                .replace_all(&out, |hit: &Captures| {
+                    if is_css_class(&out, hit) {
+                        n -= 1;
+                        hit[0].to_string()
+                    } else {
+                        MARK.to_string()
+                    }
+                })
+                .into_owned()
         } else if i == SHAPES.len() - 2 {
             shape.replace_all(&out, format!("${{1}}${{2}}{MARK}${{3}}")).into_owned()
         } else {
@@ -81,13 +93,24 @@ pub fn text(input: &str) -> (String, usize) {
     (out, found)
 }
 
-// Loosening this lets literal secrets through: unquoted, assigned, letters only and called.
+// Loosening this lets literal secrets through: unquoted, assigned, a name made of joined words, and called.
 fn is_call(input: &str, hit: &Captures) -> bool {
     let (Some(all), Some(separator)) = (hit.get(0), hit.get(2)) else { return false };
     let separator_ok = separator.as_str().contains(['=', ':']) && !separator.as_str().contains(['"', '\'']);
+    let name = &input[separator.end()..all.end()];
+    let camel = name.starts_with(|c: char| c.is_ascii_lowercase()) && name.contains(|c: char| c.is_ascii_uppercase());
     separator_ok
-        && input[separator.end()..all.end()].chars().all(|c| c.is_ascii_alphabetic() || c == '_' || c == '.')
+        && name.chars().all(|c| c.is_ascii_alphabetic() || c == '_' || c == '.')
+        && (camel || name.contains(['_', '.']))
         && input[all.end()..].starts_with('(')
+}
+
+// Loosening this lets a key chosen as plain words through: only `.sk-words {` can be nothing but a class.
+fn is_css_class(input: &str, hit: &Captures) -> bool {
+    let Some(all) = hit.get(0) else { return false };
+    input[..all.start()].ends_with('.')
+        && all.as_str().chars().all(|c| c.is_ascii_lowercase() || c == '-')
+        && input[all.end()..].trim_start_matches([' ', '\t']).starts_with('{')
 }
 
 pub fn value(v: &mut Value) -> usize {
