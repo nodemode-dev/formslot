@@ -24,7 +24,7 @@ There is no `dev` branch.
 ## Workflow
 
 1. `git switch main && git pull`, then `git switch -c fix/<topic>`.
-2. Commit in small steps with Conventional Commits and the version in the summary, for example `fix: ... (v0.20.0)`. The identity is `nodemode-ai <mackin@nodemode.ai>`, with no trailers. No emoji in commit messages.
+2. Commit in small steps with Conventional Commits and the version in the summary, for example `fix: ... (v0.20.0)`. nodemode-ai's own work is committed as `nodemode-ai <mackin@nodemode.ai>`; a contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email, and nobody else's commits are re-authored, re-signed, squashed or rebased. No trailers. No emoji in commit messages.
 3. Push and open a pull request into main. The owner's `fpush` signs the commits and opens and merges the pull request.
 4. Merge with a merge commit. Never squash and never rebase-merge.
 5. Releasing: the last commit of a series is `chore(release): vX.Y.Z`, raising every version site ([wiki: Releasing](wiki/Releasing.md)). After it lands on main, the owner runs `formai-build`, and formcompiler builds and drafts the release.

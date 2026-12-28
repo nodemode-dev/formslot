@@ -62,6 +62,6 @@ Read `CLAUDE.md` first: it holds the owner's rules. This skill is the map that g
 ## Versions and hand-back
 
 - The version is written in six places and all move in the release commit, which is last on the branch: `Cargo.toml`, the two formslot entries in `Cargo.lock`, the README version badge and its `Live - vX.Y.Z` status badge, and `plugin/formslot/.claude-plugin/plugin.json`. `CHANGELOG.md` gets a section in the same commit.
-- Commits have one author and committer, `nodemode-ai <mackin@nodemode.ai>`, and no attribution line of any kind. One commit per coherent change, in the style of `git log`.
+- Commits of nodemode-ai's own work have one author and committer, `nodemode-ai <mackin@nodemode.ai>`. A contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email, and nobody else's commits are re-authored, re-signed, squashed or rebased. No attribution line of any kind. One commit per coherent change, in the style of `git log`.
 - Work goes back as a zip of the repository on a working branch with a clean tree, the pull request text, and the planning sidecar. Never push, never create a `compile_v*` branch.
 - formcompiler builds the version it finds on `main` once `ci.yml` has passed on that commit. Do not change the README status line.

@@ -34,7 +34,8 @@ pub fn add(args: &[String]) -> ExitCode {
         return fail("add needs a path: formslot add <path> [--name <name>] [--ref <rev>]".into());
     };
     let rev = option(&rest, "--ref").unwrap_or_else(|| "HEAD".into());
-    match open().and_then(|mut store| corpus::add_named(&mut store, &PathBuf::from(path), &rev, Some(&name))) {
+    let turn = crate::corpus_cmd::index_turn;
+    match open().and_then(|mut store| corpus::add_named(&mut store, &turn()?, &PathBuf::from(path), &rev, Some(&name))) {
         Ok((found, run)) => {
             println!(
                 "{} at {} · {} files listed, {} read, {} reused, {} skipped, {} secret findings, {} ms",

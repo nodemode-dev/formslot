@@ -1,9 +1,14 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::time::Duration;
 
 use formslot_core::corpus::{self, Corpus, IndexRun};
+use formslot_core::discovery::{self, IndexTurn};
 use formslot_core::store::Store;
-use formslot_core::{config, family};
+use formslot_core::{config, family, hook, log};
+use serde_json::json;
+
+pub const INDEX_WAIT: Duration = Duration::from_secs(30 * 60);
 
 fn option(args: &[String], name: &str) -> Option<String> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned()
@@ -45,6 +50,10 @@ fn open() -> Result<Store, String> {
     Store::open(&config::corpus_db())
 }
 
+pub fn index_turn() -> Result<IndexTurn, String> {
+    discovery::index_turn(INDEX_WAIT, || eprintln!("formslot: another formslot process is indexing; waiting for it to finish"))
+}
+
 fn fail(message: String) -> ExitCode {
     eprintln!("formslot: {message}");
     ExitCode::FAILURE
@@ -72,7 +81,7 @@ pub fn add(args: &[String]) -> ExitCode {
         return fail("add needs a path: formslot add <path> [--ref <rev>]".into());
     };
     let rev = option(args, "--ref").unwrap_or_else(|| "HEAD".into());
-    let result = open().and_then(|mut store| corpus::add(&mut store, &PathBuf::from(path), &rev));
+    let result = open().and_then(|mut store| corpus::add(&mut store, &index_turn()?, &PathBuf::from(path), &rev));
     match result {
         Ok((found, run)) => {
             report(&found, &run);
@@ -90,12 +99,21 @@ pub fn reindex(args: &[String]) -> ExitCode {
         return fail("reindex needs a corpus name: formslot reindex <name> [--ref <rev>]".into());
     };
     let rev = option(args, "--ref").unwrap_or_else(|| "HEAD".into());
-    match open().and_then(|mut store| corpus::reindex(&mut store, &name, &rev)) {
+    let queued = if rev == "HEAD" { hook::queue_reindex(&name) } else { None };
+    let result = open().and_then(|mut store| {
+        let turn = index_turn()?;
+        drop(queued);
+        corpus::reindex(&mut store, &turn, &name, &rev)
+    });
+    match result {
         Ok((found, run)) => {
             report(&found, &run);
             ExitCode::SUCCESS
         }
-        Err(e) => fail(e),
+        Err(e) => {
+            log::record("reindex_error", json!({ "corpus": name, "error": e }));
+            fail(e)
+        }
     }
 }
 

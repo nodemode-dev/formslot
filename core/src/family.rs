@@ -28,7 +28,7 @@ struct FamilyFile {
 }
 
 fn sql(e: rusqlite::Error) -> String {
-    format!("family: {e}")
+    crate::store::describe("family", e)
 }
 
 pub fn load_family_json(path: &Path) -> crate::Result<Vec<FamilyApp>> {

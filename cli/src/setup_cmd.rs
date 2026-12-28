@@ -11,7 +11,7 @@ use formslot_core::git::Repo;
 use formslot_core::keys::{self, Place};
 use formslot_core::setup::{self as engine, Need, Placement};
 use formslot_core::store::Store;
-use formslot_core::{VERSION, config, corpus};
+use formslot_core::{VERSION, config, corpus, discovery};
 
 use crate::key_left;
 
@@ -613,6 +613,12 @@ impl Setup {
                 .tag("would", &format!("{} {} ({})", if known { "refresh" } else { "index" }, name, engine::shown(&top)));
             return Ok(name);
         }
+        let turn = discovery::index_turn(crate::corpus_cmd::INDEX_WAIT, || {
+            self.ui.say(&format!(
+                "Another formslot process is indexing. {name} is read when it has finished; Ctrl+C stops the wait."
+            ));
+        })
+        .map_err(|e| format!("indexing {name} failed: {e}"))?;
         self.ui.say(&format!(
             "Reading {name}. A first read of a big project can take a minute; Ctrl+C waits until this project is finished."
         ));
@@ -632,7 +638,7 @@ impl Setup {
             })
         });
         let result = critical(|| {
-            let result = Store::open(&config::corpus_db()).and_then(|mut store| corpus::add(&mut store, &top, "HEAD"));
+            let result = Store::open(&config::corpus_db()).and_then(|mut store| corpus::add(&mut store, &turn, &top, "HEAD"));
             stop.store(true, Ordering::SeqCst);
             if let Some(handle) = spin {
                 let _ = handle.join();

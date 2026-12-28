@@ -1,6 +1,6 @@
 # Manual: Command Reference
 
-Every command, from `formslot help` (v0.22.0). FormSlot has no keyboard shortcuts or menus; these commands are its whole interface. Put `--data-dir <path>` before any command to use another data folder. Back to [[User-Manual]].
+Every command, from `formslot help` (v0.22.1). FormSlot has no keyboard shortcuts or menus; these commands are its whole interface. Put `--data-dir <path>` before any command to use another data folder. Back to [[User-Manual]].
 
 ## Setup and the service
 

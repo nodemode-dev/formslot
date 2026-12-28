@@ -1524,3 +1524,53 @@ Agents on an Android device run in Termux, an aarch64 Linux userland on Android'
 Where no password store answered, `key set` wrote the Anthropic key as plain text in `anthropic.key`. The owner wants every Form app to keep keys the same way: the system store, else a sealed file, never plain. `sealed.rs` writes the family's format (`FSS1`, a 12-byte nonce, AES-256-GCM over a JSON map, additional data `form-secrets:formslot`) to `secrets.sealed`, with the 32-byte key in the user's config folder and never in the data folder. It uses `ring`, which rustls already compiles into the program, so no crate is added.
 
 A plain file from an earlier version is sealed the first time `key status` or a use sees it, and removed only after the sealed copy read back; if sealing fails the plain file stays, because losing the key is worse. That step does not touch the password store, so `status` still never asks it. The first use after a password store appears moves the sealed key there. When the last key is removed, or the data folder is deleted, the sealing key goes too. This protects a copied or backed-up data folder; another program of the same user can read both files.
+
+### core/src/redact.rs · is_call, is_css_class
+
+- refers-to: core/src/redact.rs :: text, is_call, is_declared, quoted_argument, starts_a_word, is_css_class
+- kind: rationale
+- logged: v0.22.1 · 2026-12-25
+
+Two shapes took ordinary code for a secret, so an agent was handed source that differs from the repository: the value after a key name (`let secret_key = compute_the_secret_value(a)`) and a CSS class that starts with `sk-` and is long. Both keep their patterns; a hit is now looked at once more before it is replaced.
+
+A call and a passphrase made of joined words can be the same characters, so the shape of the value alone decides nothing. A value is shown only when it is unquoted, follows `=` or `:`, holds only letters, `_` and `.`, is made of joined words, is followed by `(`, and the code beside it proves a call: the name is declared there (`let`, `let mut`, `const`, `var`, `val`) or is a field of `self` or `this`, or the first argument is a quoted word, as in `document.getElementById("pw")`. A class is shown only as `.sk-words {`, lowercase letters and hyphens, with the dot at the start of a word. Everything else is redacted as before, so three kinds of ordinary code still are: a dotted path that is not called, a Python local set from a call with no quoted argument, and a class in a selector list. That is the safe side: a missing piece of code can be read in the file, a shown secret cannot be taken back.
+
+Excerpts pass the filter twice, the second time inside JSON, where a line break is the two characters `\n`; `starts_a_word` accepts those, or the second pass would redact what the first one kept. Checked with a throwaway program that ran the filter of v0.22.0 and this one side by side over generated lines (settings files, YAML, connection strings, addresses, command lines, prose), both plain and inside JSON: nothing is shown that was hidden before except the class shape itself.
+
+### core/src/agentfiles.rs · released, state, why_changed
+
+- refers-to: core/src/agentfiles.rs :: PARTS, state, why_changed, install, remove; .docs/wiki/Releasing.md
+- kind: rationale
+- logged: v0.22.1 · 2026-12-25
+
+The record in `agent_files.json` is keyed by the project's path and lives in the data folder, so a moved project or a new data folder made formslot call its own older text changed by hand and never update it. Each `Part` now also lists the SHA-256 of every text released for it since v0.16.6, the first version that wrote these files; the lists were computed from the release commits. A release that changes a text adds its hash.
+
+Undo follows the same rule, so it also removes a released text it has no record of. That cannot reach a person's words: the hash covers the whole file, with CRLF read as LF and nothing else forgiven, so one changed character, a byte order mark or a trailing space makes it a text formslot does not know, and it stays. `state` used to call any file it could not read missing, and install then wrote over it; a file that is there but is not UTF-8 text, or cannot be opened, now counts as changed and is left. The three places that name the reason share `why_changed`: "changed by hand" is said only when the record shows that formslot wrote something else there.
+
+### core/src/store.rs · migrate
+
+- refers-to: core/src/store.rs :: Store::migrate
+- kind: rationale
+- logged: v0.22.1 · 2026-12-25
+
+The schema version was read before the write lock was taken, so two processes opening a new or upgraded store could both run one migration and the second failed on a table that was there. Each migration now begins IMMEDIATE and reads `user_version` again inside; the one that waited finds the work done and goes on. The first read stays outside, so a store that is up to date takes no write lock when it is opened.
+
+### core/src/discovery.rs, core/src/hook.rs · index.lock, one process indexes at a time
+
+- refers-to: core/src/discovery.rs :: IndexTurn, try_index_turn, index_turn, index_running; core/src/corpus.rs :: add_named, reindex; core/src/api.rs :: indexing; core/src/mcp/tools.rs :: reindex; core/src/hook.rs :: queue_reindex, spawn_reindex; core/src/store.rs :: describe; cli/src/corpus_cmd.rs :: index_turn, reindex
+- kind: rationale
+- logged: v0.22.1 · 2026-12-25
+
+An index run holds SQLite's write lock from start to end, minutes for a first read of a big repository, and the only other guard was a mutex inside one process. Another command that wrote failed after 5 s with "database is locked", and the reindex the hook starts failed the same way with nobody to read it. `index.lock` in the data folder is now locked by the process that indexes. `add_named` and `reindex` take an `IndexTurn` as an argument, so a caller that forgot the lock does not compile, and it is taken before the corpus is looked up, because two runs that both found no corpus of that name would both create it.
+
+A person at a terminal waits up to 30 minutes and is told why; the service and `slot_reindex` wait 30 s, so that a request does not hang for minutes. A write that is not an index run still gets SQLite's 5 s, and `describe` then says that another process is indexing instead of naming the database. Where a file cannot be locked at all the turn is granted, as before the lock existed: refusing would stop all indexing there. The lock belongs to the open file, so a process that is killed leaves nothing locked.
+
+The hook would now pile up waiting processes, one per 20 s window. A `reindex` of HEAD holds a second lock per corpus, `hooks/reindex-<id>.queued`, while it waits, and the hook starts none while that is held. It is let go before HEAD is read: a write that comes later finds it free and starts its own run, so no commit is missed. A reindex that fails writes `reindex_error` to the log.
+
+### core/src/eval_model.rs · call, the group of a finished run
+
+- refers-to: core/src/eval_model.rs :: call, kill_group
+- kind: warning-context
+- logged: v0.22.1 · 2026-12-25
+
+`try_wait` has already reaped the leader when it reports an exit, so its process group id may be given to something else. The group is signalled after a clean exit only while a leftover process still holds an output pipe, which is also the case that would hang the two reader threads. The timeout path is unchanged: there the leader is alive when the group is killed.

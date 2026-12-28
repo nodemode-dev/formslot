@@ -23,6 +23,8 @@ The v0.20.0 release commit (`git show --stat 33911e9`) changed:
 | `README.md` | The version badge and the `Live - vX.Y.Z` status badge |
 | `CHANGELOG.md` | The newest section |
 
+A release that changes a skill or the scout agent under `plugin/formslot/` also adds the SHA-256 of the new text to that file's `released` list in `core/src/agentfiles.rs`. Without it, a later version calls that text one it does not know in every project that has moved.
+
 ## The CHANGELOG
 
 Newest first, a `## X.Y.Z · YYYY-MM-DD` heading, then New, Fixed and Changed, written for the people who use FormSlot.

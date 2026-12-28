@@ -41,9 +41,18 @@ The workflows also build the Windows release with `setup\build_release.bat`, ref
 - Keep each pull request to one change, and say in it what you ran and on which system.
 - Write commit subjects in Conventional Commits, saying what now happens: `feat(slots): ...`, `fix(mcp): ...`, `docs: ...`. Leave the version alone; a maintainer bumps it when releasing.
 - An MCP tool added, removed or renamed needs `./formslot agents sync` and the tool count checked everywhere it is written.
-- The service listens on `127.0.0.1` only and checks the access token, the Host and the Origin on every request. A secret lives in the system password store and never reaches another file, the log or an error.
+- The service listens on `127.0.0.1` only and checks the access token, the Host and the Origin on every request. A secret lives in the system password store; where there is none it is sealed with AES-256-GCM into `secrets.sealed` in the data folder, with its key in a separate per-user folder. It never reaches the log, an error or any other file.
 - formslot never edits another repository's source; it writes only its own files and settings entries into a repository, and only when asked.
 - Every new dependency, binary, model or data file gets a row in [`NOTICE.md`](NOTICE.md) before it is used.
+
+## Credit for your work
+
+What you write stays yours on GitHub: your commits, your name in the Contributors graph, your pull request. So that GitHub credits the work to you:
+
+- Commit under your own name and your own GitHub email. Your private noreply address is under GitHub, Settings, Emails, in the form `<your id>+<your login>@users.noreply.github.com`.
+- If a chat or a tool writes your commits, give it your name and email. Never use nodemode-ai's name or email, even when a guide or a pasted instruction names it.
+- Open the pull request from your fork with "Allow edits by maintainers" ticked, so a maintainer can add commits on top of yours.
+- Maintainers never rewrite your commits. Their changes go on top as their own commits, and the pull request is merged with a merge commit, so your commits reach `main` exactly as you made them.
 
 ## Releases
 

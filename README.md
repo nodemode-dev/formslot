@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.22.0" src="https://img.shields.io/badge/version-0.22.0-eef0f4?style=flat-square">
+  <img alt="version 0.22.1" src="https://img.shields.io/badge/version-0.22.1-eef0f4?style=flat-square">
   <img alt="Rust" src="https://img.shields.io/badge/Rust-1.90%2B-dea584?style=flat-square&logo=rust&logoColor=white">
   <img alt="SQLite" src="https://img.shields.io/badge/SQLite-bundled-0f80cc?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.22.0" src="https://img.shields.io/badge/status-Live%20--%20v0.22.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.22.1" src="https://img.shields.io/badge/status-Live%20--%20v0.22.1-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -123,7 +123,7 @@ Which agent program gets what:
 
 Hooks, skills and the scout agent are Claude Code's only. The other four programs reach the same 13 tools through the MCP server.
 
-`formslot install <repo>` connects a repository to Claude Code. It merges the hooks into `.claude/settings.json` (a map digest at session start, a reuse and declined-feature check before every write, and a duplicate audit at stop), adds the MCP server to `.mcp.json`, and writes the two skills and the `formslot-scout` agent into `.claude/skills` and `.claude/agents`, where Claude Code loads them. The same parts are also a Claude Code plugin: `claude plugin marketplace add nodemode-dev/formslot`, then `claude plugin install formslot@formslot`. Use one route per project, not both. For work on the plugin itself, `claude --plugin-dir plugin/formslot` loads it for one session. See [`AGENTS.md`](AGENTS.md) and [`docs/CONTRACT.md`](docs/CONTRACT.md).
+`formslot install <repo>` connects a repository to Claude Code. It merges the hooks into `.claude/settings.json` (a map digest at session start, a reuse and declined-feature check before every write, and a duplicate audit at stop), adds the MCP server to `.mcp.json`, writes the two skills and the `formslot-scout` agent into `.claude/skills` and `.claude/agents`, where Claude Code loads them, and writes `slots.lock.json` when the repository has none. The same parts are also a Claude Code plugin: `claude plugin marketplace add nodemode-dev/formslot`, then `claude plugin install formslot@formslot`. Use one route per project, not both. For work on the plugin itself, `claude --plugin-dir plugin/formslot` loads it for one session. See [`AGENTS.md`](AGENTS.md) and [`docs/CONTRACT.md`](docs/CONTRACT.md).
 
 Nothing leaves your computer unless you run one of three commands yourself: `pack --count remote` sends the pack text and your Anthropic key to `api.anthropic.com` for a token count, `dense fetch --yes` downloads a model from `huggingface.co`, and `eval --arm model` runs `claude` on your Claude Code login. [`docs/GUIDE.md`](docs/GUIDE.md) says what each one sends, and [`SECURITY.md`](SECURITY.md) how the local service is guarded.
 

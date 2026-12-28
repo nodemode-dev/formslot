@@ -1,13 +1,16 @@
 use std::path::PathBuf;
 use std::sync::Mutex;
+use std::time::Duration;
 
 use serde_json::{Value, json};
 
+use crate::discovery::IndexTurn;
 use crate::http::{Reply, Request};
 use crate::store::Store;
-use crate::{CONTRACT, VERSION, config, corpus, lifecycle, slots};
+use crate::{CONTRACT, VERSION, config, corpus, discovery, lifecycle, slots};
 
 pub(crate) static INDEXING: Mutex<()> = Mutex::new(());
+pub(crate) const INDEX_WAIT: Duration = Duration::from_secs(30);
 
 fn allowed(parts: &[&str]) -> Option<&'static str> {
     match parts {
@@ -97,8 +100,8 @@ fn dispatch(req: &Request) -> Reply {
             if !path.is_absolute() {
                 return Reply::error(400, "bad_request", "The \"path\" must be absolute.");
             }
-            indexing(|store| {
-                let (found, run) = corpus::add(store, &path, &rev)?;
+            indexing(|store, turn| {
+                let (found, run) = corpus::add(store, turn, &path, &rev)?;
                 Ok(json!({ "corpus": found, "index": run }))
             })
         }
@@ -112,8 +115,8 @@ fn dispatch(req: &Request) -> Reply {
             }
             let rev = body.get("ref").and_then(Value::as_str).unwrap_or("HEAD").to_string();
             let id = id.to_string();
-            indexing(|store| {
-                let (found, run) = corpus::reindex(store, &id, &rev)?;
+            indexing(|store, turn| {
+                let (found, run) = corpus::reindex(store, turn, &id, &rev)?;
                 Ok(json!({ "corpus": found, "index": run }))
             })
         }
@@ -151,9 +154,11 @@ fn with_store(work: impl FnOnce(&Store) -> crate::Result<Value>) -> Reply {
     }
 }
 
-fn indexing(work: impl FnOnce(&mut Store) -> crate::Result<Value>) -> Reply {
-    let _turn = INDEXING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    match Store::open(&config::corpus_db()).and_then(|mut store| work(&mut store)) {
+fn indexing(work: impl FnOnce(&mut Store, &IndexTurn) -> crate::Result<Value>) -> Reply {
+    let _queue = INDEXING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let result = Store::open(&config::corpus_db())
+        .and_then(|mut store| discovery::index_turn(INDEX_WAIT, || ()).and_then(|turn| work(&mut store, &turn)));
+    match result {
         Ok(value) => Reply::ok(&value),
         Err(message) => Reply::error(422, "failed", &message),
     }

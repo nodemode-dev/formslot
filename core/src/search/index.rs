@@ -17,7 +17,7 @@ pub struct SyncStats {
 }
 
 fn sql(e: rusqlite::Error) -> String {
-    format!("search: {e}")
+    crate::store::describe("search", e)
 }
 
 fn cut(text: &str, cap: usize) -> &str {

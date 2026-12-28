@@ -54,7 +54,7 @@ The server speaks MCP revision 2026-07-28 and the handshakes of 2025-11-25, 2025
 
 | Program | Command | What it gets |
 | --- | --- | --- |
-| Claude Code | `formslot install <repo> [--mode warn\|deny] [--enable]` | The hooks merged into `.claude/settings.json`, the MCP entry in `.mcp.json`, the two skills and the scout agent |
+| Claude Code | `formslot install <repo> [--mode warn\|deny] [--enable]` | The hooks merged into `.claude/settings.json`, the MCP entry in `.mcp.json`, the two skills and the scout agent, and `slots.lock.json` when the repository has none |
 | Codex | `formslot connect codex <repo>` | The MCP server in the project's config.toml in its .codex folder |
 | Cursor | `formslot connect cursor <repo>` | The MCP server in the project's mcp.json in its .cursor folder |
 | Antigravity | `formslot connect antigravity <repo>` | The MCP server in the project's `.agents` mcp_config.json |
