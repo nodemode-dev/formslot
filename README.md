@@ -134,6 +134,21 @@ Nothing leaves your computer unless you run one of three commands yourself: `pac
 - **Search:** bm25 and trigram lists fused with the graph, memory and slots, plus a PageRank repo map.
 - **Evaluated:** `formslot eval` scores recall over a 147-task gold set in [`docs/eval`](docs/eval).
 
+<!-- formbench:start -->
+## FormBench
+
+<p>
+  <a href="https://formai.tools/benchmarks/formslot/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://formai.tools/benchmarks/formslot/score-dark.svg">
+      <img src="https://formai.tools/benchmarks/formslot/score.svg" alt="FormSlot's current FormBench scores: Parity and Beyond" width="720">
+    </picture>
+  </a>
+</p>
+
+How FormSlot compares with what it replaces and with its open rivals, check by check: [formai.tools/benchmarks/formslot](https://formai.tools/benchmarks/formslot/). The picture always shows the newest scores.
+<!-- formbench:end -->
+
 ## Download
 
 | Platform | Download | Release |
